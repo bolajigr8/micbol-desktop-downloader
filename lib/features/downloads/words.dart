@@ -26,6 +26,8 @@ String failureText(FailureKind kind) => switch (kind) {
   FailureKind.drm => "This video is protected, so the app can't save it.",
   FailureKind.storageFull =>
     'There is not enough free space on this computer. Pick a smaller choice or free some space.',
+  FailureKind.folderMissing =>
+    "The save folder can't be used. Is its drive plugged in? You can choose another folder in Settings.",
   FailureKind.cancelled => 'Stopped.',
   FailureKind.nothing => 'Nothing was saved. Try another choice.',
   FailureKind.notReady => 'Part of the app is missing or was blocked, perhaps by an antivirus. Install the app again.',

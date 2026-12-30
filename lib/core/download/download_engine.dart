@@ -204,7 +204,11 @@ class DownloadEngine {
     String nameEnd = '',
   }) async {
     _checkTools();
-    await saveFolder.create(recursive: true);
+    try {
+      await saveFolder.create(recursive: true);
+    } on FileSystemException {
+      throw const DownloadFailure(FailureKind.folderMissing); // e.g. a USB stick that was taken out
+    }
     // Both drives: the work happens in the app's folder, the file ends up in the save folder.
     final work = _workOf(id);
     await work.create(recursive: true);

@@ -14,6 +14,8 @@ import '../../core/download/wish.dart';
 import '../../core/tools/disk_space.dart';
 import '../../core/tools/tools_runner.dart';
 import '../downloads/downloads_controller.dart';
+import '../settings/settings.dart';
+import '../updates/updates.dart';
 
 enum Stage { empty, reading, choosing, failed }
 
@@ -123,7 +125,15 @@ class LinkController extends Notifier<LinkState> {
   Reading? _reading;
 
   @override
-  LinkState build() => const LinkState();
+  LinkState build() {
+    // A new usual choice counts from the next link on.
+    ref.listen(settingsProvider.select((s) => s.playsEverywhere), (_, value) {
+      if (state.stage == Stage.empty) state = LinkState(playsEverywhere: value);
+    });
+    return LinkState(playsEverywhere: _settings.playsEverywhere);
+  }
+
+  AppSettings get _settings => ref.read(settingsProvider);
 
   DownloadEngine get _engine => ref.read(engineProvider);
 
@@ -153,7 +163,7 @@ class LinkController extends Notifier<LinkState> {
     state = next;
   }
 
-  Future<void> _read(FoundLink link, bool wholeList, CancelToken cancel) async {
+  Future<void> _read(FoundLink link, bool wholeList, CancelToken cancel, {bool updated = false}) async {
     try {
       final reading = await _engine.read(link, cancel: cancel, wholeList: wholeList);
       if (!ref.mounted || cancel.cancelled) return unawaited(_engine.forget(reading));
@@ -162,7 +172,17 @@ class LinkController extends Notifier<LinkState> {
       if (reading.info.isList && reading.info.entries.isEmpty) throw const DownloadFailure(FailureKind.unsupported);
       _reading = reading;
       reading.info.isList ? _showList(reading.info) : _showOptions(reading);
+      final usual = _settings.usual.of(state.options);
+      final language = _settings.subtitles;
+      state = state.copyWith(
+        selected: usual?.label,
+        subtitles: () => reading.info.isList ? language : subtitleCode(reading.info, language),
+      );
     } on DownloadFailure catch (e) {
+      if (e.kind == FailureKind.outdated && !updated && !cancel.cancelled) {
+        final helps = await ref.read(updatesProvider.notifier).helpsAfterFailure();
+        if (helps && ref.mounted && !cancel.cancelled) return _read(link, wholeList, cancel, updated: true);
+      }
       if (ref.mounted && !cancel.cancelled) state = state.copyWith(stage: Stage.failed, failure: e.kind);
     } on Object {
       if (ref.mounted && !cancel.cancelled) state = state.copyWith(stage: Stage.failed, failure: FailureKind.unknown);

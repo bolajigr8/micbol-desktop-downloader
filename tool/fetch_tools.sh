@@ -69,7 +69,9 @@ for job in $A $B $C; do wait "$job" || FAILED=1; done
 
 chmod +x "$TOOLS"/*.exe
 echo
-echo "yt-dlp   $("$TOOLS/yt-dlp/yt-dlp.exe" --version | tr -d '\r')"
+# The app reads this file, so it need not start yt-dlp to know its version.
+"$TOOLS/yt-dlp/yt-dlp.exe" --version | tr -d '\r' >"$TOOLS/yt-dlp/version.txt"
+echo "yt-dlp   $(cat "$TOOLS/yt-dlp/version.txt")"
 "$TOOLS/deno.exe" --version | head -1 | tr -d '\r'
 "$TOOLS/ffmpeg.exe" -hide_banner -version | head -1 | tr -d '\r'
 "$TOOLS/ffprobe.exe" -hide_banner -version | head -1 | tr -d '\r'

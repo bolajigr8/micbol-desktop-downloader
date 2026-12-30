@@ -44,3 +44,8 @@
 - An automatic picture right after a tap shows half-finished animations (boxes looked filled): pump twice first.
 - **Never use `yt-dlp -U` on the unpacked yt-dlp**: it puts the slower single file in its place (start about twice as long).
   Get `yt-dlp_win.zip` instead.
+- **`.gitignore`: `tools/` hides every folder with that name, also `lib/core/tools/`.** The code on GitHub was incomplete from
+  D1 until D3 (2026-12-30). A rule for the top folder needs a slash in front: `/tools/`. `test/repo_complete_test.dart`
+  checks it. Look at `git status` after making new folders.
+- Everything in the downloads controller that is not needed for the next download must not be waited for (`unawaited`): it
+  keeps a place in the list busy.

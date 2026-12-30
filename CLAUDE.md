@@ -43,13 +43,13 @@ and tests on his PC.** Use they/them for anyone whose pronouns are not known.
 | Part | Choice | Why |
 |---|---|---|
 | App | **Flutter 3.47.6 desktop (Windows)**, Riverpod 3, go_router | Same as MICBOL Player; the downloader logic is reused (section 3) |
-| Downloader | **yt-dlp.exe** (official standalone build, Unlicense) | The engine Plus uses; updates itself with `-U` |
+| Downloader | **yt-dlp.exe** (official standalone build, Unlicense) | The engine Plus uses; the unpacked `yt-dlp_win.zip`; the app updates it (P-11), never with `-U` |
 | Media tools | **ffmpeg.exe + ffprobe.exe** (static Windows **GPL** build by BtbN, 9.1; pin month-end builds only, see `tool/fetch_tools.sh`) | Joins video+sound, MP3/M4A, cuts parts, covers |
 | YouTube helper | **deno.exe** if yt-dlp needs a JavaScript runtime (it does for many YouTube formats since late 2025) — yt-dlp finds it by itself in the same folder on Windows; `command_builder.dart` does NOT pass `--js-runtimes` (it only refuses it from the person), so D1 adds the exact path | Min. deno 2.3 (yt-dlp wiki EJS, 2026-12-30) |
 | Running tools | `dart:io` `Process.start`, reading yt-dlp `--newline --progress-template` lines | No native plugin needed |
-| Storage | `shared_preferences` (settings), `drift` + `sqlite3` (download history) | Proven in MICBOL Player |
+| Storage | `shared_preferences` (settings), small JSON files (download list, history; P-12) | Enough for 1,000 rows, no generated code |
 | Installer | **Inno Setup 6** (free) → `MICBOL-Downloader-Setup-x.y.z.exe` + portable `.zip` | Small, per-user install, no Store |
-| Updates | Daily check of the GitHub "latest release" → offer the new installer; yt-dlp updates itself | Sites change weekly |
+| Updates | Daily check of the GitHub "latest release" → offer the new version; yt-dlp is updated by the app (P-11) | Sites change weekly |
 
 This PC already has what Windows builds need: `flutter doctor` shows **Visual Studio Build Tools 2026** ✓ (2026-12-29).
 Every new package: check pub.dev date, open issues, licence and **Windows support** first; list it in the summary.
