@@ -17,6 +17,11 @@ class FormatInfo {
     this.tbr,
     this.abr,
     this.vbr,
+    this.width,
+    this.protocol = '',
+    this.channels,
+    this.languagePreference = 0,
+    this.drm = false,
   });
 
   factory FormatInfo.fromJson(Map<String, Object?> j) => FormatInfo(
@@ -30,6 +35,11 @@ class FormatInfo {
     tbr: _num(j['tbr']),
     abr: _num(j['abr']),
     vbr: _num(j['vbr']),
+    width: _int(j['width']),
+    protocol: '${j['protocol'] ?? ''}',
+    channels: _int(j['audio_channels']),
+    languagePreference: _int(j['language_preference']) ?? 0,
+    drm: j['has_drm'] == true,
   );
 
   final String id;
@@ -45,6 +55,15 @@ class FormatInfo {
   final double? tbr;
   final double? abr;
   final double? vbr;
+
+  // PC app: used by save_options.dart.
+  final int? width;
+  final String protocol;
+  final int? channels;
+
+  /// Higher = the video's own language (dubbed sound tracks are lower).
+  final int languagePreference;
+  final bool drm;
 
   bool get hasVideo => vcodec != 'none' && ((height ?? 0) > 0 || vcodec.isNotEmpty);
   bool get hasAudio => acodec != 'none';
