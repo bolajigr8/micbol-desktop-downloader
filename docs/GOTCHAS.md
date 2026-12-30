@@ -42,3 +42,5 @@
 - TikTok blocks some posts per connection ("Your IP address is blocked") while others work: try another post before
   looking for a bug. Vimeo refused every way from Michael's connection (2026-12-30).
 - An automatic picture right after a tap shows half-finished animations (boxes looked filled): pump twice first.
+- **Never use `yt-dlp -U` on the unpacked yt-dlp**: it puts the slower single file in its place (start about twice as long).
+  Get `yt-dlp_win.zip` instead.

@@ -1,19 +1,18 @@
 # NEXT — where we are (update after every meaningful step)
 
-**Date:** 2026-12-30 · **Stage:** D2 built on branch `feat/d2-download-list` (contains D1); Michael tests, then merges.
+**Date:** 2026-12-30 · **Stage:** D3 planned on branch `feat/d3-settings-history-updates`; waits for Michael's approval.
 
 ## Where we stand
-- Works: download list (two at once), pause / continue, playlists, part of a video, subtitles, goes on after a dropped line,
-  unfinished downloads come back after closing. 119 tests and the Windows build pass.
-- Real links saved: YouTube, X, Facebook, Instagram, TikTok. Vimeo refuses this connection.
-- What was and was not tried: `docs/sessions/2026-12-30-d2-download-list.md`.
+- D0, D1 and D2 are merged. 119 tests.
+- D3 plan and what was tried: `docs/sessions/2026-12-30-d3-settings-history-updates.md`.
 
 ## Next 3 steps
-1. Michael tests: Wi-Fi off for some minutes during a download, close and open the app, Play, Open folder, a 1080p video.
-2. Michael merges (D2 contains D1, so merging D2 alone is enough).
-3. Plan D3 (settings, history, updates of yt-dlp and the app) and wait for approval.
+1. Michael approves the D3 plan (it touches the update mechanism, and history without drift changes P-1).
+2. Build D3.
+3. D4: installer, licences, download page.
 
 ## Open questions for Michael
+- Results of the D2 tests: Wi-Fi off during a download, close and open again, Play, Open folder, a 1080p video.
 - Does a Fast (AV1) file play in your usual player?
 - App icon: the window still has Flutter's standard icon.
 - Does a Vimeo link work for you on another connection (phone hotspot)?
