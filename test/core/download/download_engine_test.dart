@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:micbol_downloader/core/download/download_choice.dart';
 import 'package:micbol_downloader/core/download/download_engine.dart';
 import 'package:micbol_downloader/core/download/failure.dart';
 import 'package:micbol_downloader/core/download/save_options.dart';
@@ -19,9 +20,18 @@ class FakeRunner implements ToolsRunner {
   final List<String> plan = [];
   final List<List<String>> runs = [];
 
+  /// Runs that stop by themselves only when told to (a pause).
+  bool hang = false;
+
   @override
   Future<RunResult> run(List<String> args, {required CancelToken cancel, void Function(String line)? onLine}) async {
     runs.add(args);
+    if (hang && onLine != null) {
+      onLine('MBPROGRESS|18|downloading|500|1000|NA|100');
+      await File(p.join(args[args.indexOf('-P') + 1].substring(5), 'a.part')).writeAsString('half');
+      await cancel.whenCancelled;
+      return const RunResult(1, '', '');
+    }
     if (plan.isNotEmpty) return RunResult(1, '', plan.removeAt(0));
     if (onLine == null) return const RunResult(0, answer, '');
     final folder = args[args.indexOf('-P') + 1].substring('home:'.length);
@@ -39,9 +49,13 @@ void main() {
   late Directory dir;
   late FakeRunner runner;
   late DownloadEngine engine;
+
+  /// Answers to "is the site out of reach?", one for each question; empty = it can be reached.
+  final offline = <bool>[];
   final link = readLink('https://youtu.be/a')!;
 
   setUp(() async {
+    offline.clear();
     dir = await Directory.systemTemp.createTemp('micbol_engine');
     final tools = ToolPaths(p.join(dir.path, 'tools'));
     for (final f in ['yt-dlp/yt-dlp.exe', 'deno.exe', 'ffmpeg.exe', 'ffprobe.exe']) {
@@ -51,17 +65,26 @@ void main() {
       tools: tools,
       workFolder: Directory(p.join(dir.path, 'work')),
       runner: runner = FakeRunner(),
+      online: (_) async => offline.isEmpty || !offline.removeAt(0),
     );
   });
   tearDown(() => dir.delete(recursive: true));
 
-  Future<File> save(Reading reading, {CancelToken? cancel}) => engine.download(
-    reading,
-    saveOptions(reading.info, playsEverywhere: false).first,
-    Directory(p.join(dir.path, 'saved')),
-    cancel: cancel ?? CancelToken(),
-    onProgress: (_) {},
-  );
+  final waiting = <bool>[];
+
+  Future<File> save(Reading reading, {CancelToken? cancel, SaveOption? option}) async {
+    waiting.clear();
+    final saved = await engine.download(
+      reading,
+      option ?? saveOptions(reading.info, playsEverywhere: false).first,
+      Directory(p.join(dir.path, 'saved')),
+      id: 'dl-1',
+      cancel: cancel ?? CancelToken(),
+      onProgress: (_) {},
+      onWaiting: waiting.add,
+    );
+    return saved.file;
+  }
 
   List<FileSystemEntity> leftovers() => engine.workFolder.listSync();
 
@@ -125,5 +148,57 @@ void main() {
       throwsA(isA<DownloadFailure>().having((e) => e.kind, 'kind', FailureKind.cancelled)),
     );
     expect(leftovers(), hasLength(1)); // only the answer, for another choice
+  });
+
+  test('no internet: waits as long as needed, then goes on with the same file', () async {
+    final reading = await engine.read(link, cancel: CancelToken());
+    // Without internet the message can be about anything.
+    runner.plan.add('ERROR: ffmpeg exited with code 1');
+    offline.addAll([true, true, true, false]);
+    await save(reading);
+    expect(waiting, [true, false]);
+    expect(runner.runs, hasLength(3));
+    expect(runner.runs[2], contains('--load-info-json'));
+    expect(offline, isEmpty);
+  });
+
+  test('Pause keeps the unfinished part, and the same id finds it again', () async {
+    final reading = await engine.read(link, cancel: CancelToken());
+    runner.hang = true;
+    final cancel = CancelToken();
+    final saving = save(reading, cancel: cancel);
+    final ended = expectLater(saving, throwsA(isA<DownloadFailure>()));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    cancel.cancel(keep: true);
+    await ended;
+    final part = File(p.join(engine.workFolder.path, 'dl-1', 'a.part'));
+    expect(part.existsSync(), isTrue);
+    await engine.cleanOldWork({'dl-1'});
+    expect(part.existsSync(), isTrue);
+    runner.hang = false;
+    await save(reading);
+    expect(part.existsSync(), isFalse);
+  });
+
+  test('subtitles that fail never stop the video', () async {
+    final reading = await engine.read(link, cancel: CancelToken());
+    runner.plan.add("ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests");
+    final base = saveOptions(reading.info, playsEverywhere: false).first;
+    final saved = await engine.download(
+      reading,
+      SaveOption(
+        label: base.label,
+        formats: base.formats,
+        choice: base.choice.copyWith(subtitles: Subtitles.auto, subtitleLangs: 'en'),
+      ),
+      Directory(p.join(dir.path, 'saved')),
+      id: 'dl-1',
+      cancel: CancelToken(),
+      onProgress: (_) {},
+    );
+    expect(saved.withoutSubtitles, isTrue);
+    expect(runner.runs[1], contains('--embed-subs'));
+    expect(runner.runs[2], isNot(contains('--embed-subs')));
+    expect(runner.runs[2], contains('--load-info-json'));
   });
 }

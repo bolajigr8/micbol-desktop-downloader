@@ -48,9 +48,13 @@ class DownloadProgress {
 
 /// Picture and sound are separate files: they are added up so the bar goes from 0 to 100% once.
 class ProgressReader {
-  ProgressReader({this.expectedBytes});
+  ProgressReader({this.expectedBytes, this.partSeconds});
 
   final int? expectedBytes;
+
+  /// Saving a part: ffmpeg downloads it and only says how far it is in time.
+  final double? partSeconds;
+  static final RegExp _time = RegExp(r'\btime=(\d+):(\d+):(\d+(?:\.\d+)?)');
   final Map<String, int> _files = {};
   final Map<String, int> _totals = {};
   double? _speed;
@@ -70,6 +74,18 @@ class ProgressReader {
       if (_files.isEmpty) return null;
       _finishing = true;
       return _now();
+    }
+    if (partSeconds != null && !_finishing) {
+      final m = _time.firstMatch(text);
+      if (m != null) {
+        final at = int.parse(m.group(1)!) * 3600 + int.parse(m.group(2)!) * 60 + double.parse(m.group(3)!);
+        final share = (at / partSeconds!).clamp(0, 1).toDouble();
+        return DownloadProgress(
+          fraction: share,
+          bytes: ((expectedBytes ?? 0) * share).round(),
+          totalBytes: expectedBytes,
+        );
+      }
     }
     if (!text.startsWith(_progressMark)) return null;
     final p = text.substring(_progressMark.length).split('|');

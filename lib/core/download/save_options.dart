@@ -15,6 +15,7 @@ class SaveOption {
     this.formats,
     this.fileBytes,
     this.downloadBytes,
+    this.partSeconds,
   });
 
   /// "1080p", "4K", "Sound only (M4A)".
@@ -30,6 +31,9 @@ class SaveOption {
   /// About how big the saved file is, and how much is downloaded (null = not known).
   final int? fileBytes;
   final int? downloadBytes;
+
+  /// Length of the part, when only a part is saved.
+  final double? partSeconds;
 
   bool get isAudio => choice.kind == SaveKind.audio;
 }
@@ -48,7 +52,7 @@ int pictureSize(int? width, int? height) {
   return best;
 }
 
-String _sizeName(int size) => switch (size) {
+String sizeName(int size) => switch (size) {
   4320 => '8K',
   2160 => '4K',
   _ => '${size}p',
@@ -126,7 +130,7 @@ List<SaveOption> saveOptions(MediaInfo info, {required bool playsEverywhere}) {
     final pick = picks.first;
     options.add(
       SaveOption(
-        label: _sizeName(size),
+        label: sizeName(size),
         size: size,
         choice: DownloadChoice(quality: _qualityFor(size), phoneFriendly: playsEverywhere),
         formats: _ids([pick, if (!pick.hasAudio && sound != null) sound]),

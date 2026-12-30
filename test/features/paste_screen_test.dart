@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,16 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:micbol_downloader/app/app.dart';
-import 'package:micbol_downloader/core/download/download_engine.dart';
 import 'package:micbol_downloader/core/download/failure.dart';
 import 'package:micbol_downloader/core/download/media_info.dart';
 import 'package:micbol_downloader/core/download/progress.dart';
-import 'package:micbol_downloader/core/download/save_options.dart';
-import 'package:micbol_downloader/core/download/sites.dart';
-import 'package:micbol_downloader/core/tools/tools_runner.dart';
-import 'package:micbol_downloader/features/paste/download_controller.dart';
+import 'package:micbol_downloader/features/downloads/downloads_controller.dart';
+import 'package:micbol_downloader/features/downloads/job.dart';
+
+import 'fake_engine.dart';
 
 const link = 'https://www.youtube.com/watch?v=abc';
+const inList = 'https://www.youtube.com/watch?v=abc&list=PL1';
 
 Map<String, Object?> video(String id, int h, String codec, int mb) => {
   'format_id': id,
@@ -36,63 +35,46 @@ final info = MediaInfo.fromJson({
     for (final h in [240, 360, 480, 720, 1080, 1440, 2160]) video('a$h', h, 'av01', h ~/ 10),
     for (final h in [360, 720, 1080]) video('h$h', h, 'avc1', h ~/ 5),
   ],
+  'automatic_captions': {
+    'en': [
+      {'name': 'English'},
+    ],
+  },
 });
 
-/// Pretends to be the engine; the test decides when things happen.
-class FakeEngine implements DownloadEngine {
-  FailureKind? readFails;
-  FailureKind? downloadFails;
-  int reads = 0;
-  SaveOption? asked;
-  void Function(DownloadProgress)? progress;
-  Completer<File>? finish;
+MediaInfo playlist(int count) => MediaInfo.fromJson({
+  '_type': 'playlist',
+  'title': 'My list',
+  'entries': [
+    for (var i = 1; i <= count; i++)
+      {'id': 'v$i', 'title': i == 2 ? '[Private video]' : 'Video $i', 'url': 'https://youtu.be/v$i', 'duration': 60},
+  ],
+});
 
+/// Keeps nothing on disk (real files don't work in a widget test's clock).
+class NoStore implements JobStore {
   @override
-  Future<Reading> read(FoundLink link, {required CancelToken cancel}) async {
-    reads++;
-    if (readFails != null) throw DownloadFailure(readFails!);
-    return Reading(link, info, File('none.json'));
-  }
-
+  List<DownloadJob> load() => const [];
   @override
-  Future<File> download(
-    Reading reading,
-    SaveOption option,
-    Directory saveFolder, {
-    required CancelToken cancel,
-    required void Function(DownloadProgress) onProgress,
-  }) {
-    asked = option;
-    progress = onProgress;
-    final done = finish = Completer<File>();
-    if (downloadFails != null) done.completeError(DownloadFailure(downloadFails!));
-    unawaited(
-      cancel.whenCancelled.then((_) {
-        if (!done.isCompleted) done.completeError(const DownloadFailure(FailureKind.cancelled));
-      }),
-    );
-    return done.future;
-  }
-
+  void save(List<DownloadJob> jobs) {}
   @override
-  Future<void> forget(Reading reading) async {}
-
-  @override
-  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  File get file => throw UnimplementedError();
 }
 
 void main() {
   late FakeEngine engine;
+  var listLength = 3;
 
   Future<void> open(WidgetTester tester) async {
-    engine = FakeEngine();
+    engine = FakeEngine((_, {required wholeList}) => wholeList ? playlist(listLength) : info);
     tester.view.physicalSize = const Size(700, 520); // the smallest window
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          engineProvider.overrideWith((ref) => engine),
+          engineProvider.overrideWithValue(engine),
+          jobStoreProvider.overrideWithValue(NoStore()),
           saveFolderProvider.overrideWith((ref) => Directory(r'C:\Saved')),
         ],
         child: const DownloaderApp(),
@@ -101,30 +83,39 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> tapText(WidgetTester tester, String text) async {
-    await tester.ensureVisible(find.text(text));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(text));
-    await tester.pump();
-    await tester.pump();
+  /// A few frames only: a moving bar never settles.
+  Future<void> frames(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   }
 
-  Future<void> openChoices(WidgetTester tester) async {
+  Future<void> tapOn(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await frames(tester);
+    await tester.tap(finder);
+    await frames(tester);
+  }
+
+  Future<void> paste(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.byType(TextField).first);
+    await tester.enterText(find.byType(TextField).first, text);
+    await frames(tester);
+  }
+
+  testWidgets('paste → choose → it joins the list, and a new link can be pasted', (tester) async {
     await open(tester);
-    await tester.enterText(find.byType(TextField), 'look: $link');
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('paste → choices → progress → saved', (tester) async {
-    await openChoices(tester);
+    await paste(tester, 'look: $link');
     expect(find.textContaining('Recommended'), findsOneWidget);
-    expect(find.text('Download 1080p'), findsOneWidget);
     expect(find.text('118 MB'), findsOneWidget); // 108 + 10
+    await tapOn(tester, find.text('720p'));
+    await tapOn(tester, find.text('Download 720p'));
+    expect(engine.saves.single.option.formats, 'a720+140');
+    expect(engine.reads, hasLength(1));
+    expect(find.text('Downloads'), findsOneWidget);
+    expect(find.text('Fast'), findsNothing);
 
-    await tapText(tester, '720p');
-    await tapText(tester, 'Download 720p');
-    expect(engine.asked!.formats, 'a720+140');
-    engine.progress!(
+    engine.saves.single.onProgress(
       const DownloadProgress(
         fraction: 0.5,
         bytes: 1048576,
@@ -133,80 +124,122 @@ void main() {
         left: Duration(seconds: 65),
       ),
     );
-    await tester.pump();
-    expect(find.text('Saving 720p  50%'), findsOneWidget);
-    expect(find.textContaining('1 min 5 s left'), findsOneWidget);
+    await frames(tester);
+    expect(find.text('720p  ·  50%  ·  1 MB of 2 MB  ·  1 MB/s  ·  1 min 5 s left'), findsOneWidget);
+    engine.saves.single.onWaiting!(true);
+    await frames(tester);
+    expect(find.textContaining('Waiting for the internet'), findsOneWidget);
 
-    engine.finish!.complete(File(r'C:\Saved\A.mp4'));
-    await tester.pumpAndSettle();
-    expect(find.text('Saved'), findsOneWidget);
-    expect(find.text(r'C:\Saved\A.mp4'), findsOneWidget);
-    expect(engine.reads, 1);
+    await paste(tester, 'https://youtu.be/other');
+    await tapOn(tester, find.text('Download 1080p'));
+    expect(engine.saves, hasLength(2));
+    engine.saves.first.finish();
+    await frames(tester);
+    expect(find.text('720p  ·  Saved'), findsOneWidget);
+    expect(find.byTooltip('Play'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Plays everywhere takes H.264 and keeps the chosen size', (tester) async {
-    await openChoices(tester);
-    await tapText(tester, '720p');
-    await tapText(tester, 'Plays everywhere');
-    await tester.pumpAndSettle();
+    await open(tester);
+    await paste(tester, link);
+    await tapOn(tester, find.text('720p'));
+    await tapOn(tester, find.text('Plays everywhere'));
     expect(find.text('4K'), findsNothing);
-    await tapText(tester, 'Download 720p');
-    expect(engine.asked!.formats, 'h720+140');
+    await tapOn(tester, find.text('Download 720p'));
+    expect(engine.saves.single.option.formats, 'h720+140');
   });
 
-  testWidgets('Cancel goes back to the choices', (tester) async {
-    await openChoices(tester);
-    await tapText(tester, 'Download 1080p');
-    expect(find.text('Starting…'), findsOneWidget);
-    await tester.tap(find.text('Cancel')); // no pumpAndSettle here: the bar keeps moving
-    await tester.pumpAndSettle();
-    expect(find.text('Download 1080p'), findsOneWidget);
+  testWidgets('only a part, with subtitles; wrong times switch the button off', (tester) async {
+    await open(tester);
+    await paste(tester, link);
+    await tapOn(tester, find.text('Only a part, subtitles'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'From'), '1:00');
+    await tester.enterText(find.widgetWithText(TextFormField, 'To'), '0:30');
+    await frames(tester);
+    expect(find.text('The end must be after the start'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.ancestor(of: find.text('Download 1080p'), matching: find.byType(FilledButton)))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'To'), '1:30');
+    await frames(tester);
+    await tapOn(tester, find.byType(DropdownMenu<String?>));
+    await tester.tap(find.text('English (automatic)').last);
+    await frames(tester);
+    await tapOn(tester, find.text('Download 1080p'));
+    final choice = engine.saves.single.option.choice;
+    expect((choice.from, choice.to), (const Duration(minutes: 1), const Duration(seconds: 90)));
+    expect(choice.subtitleLangs, 'en');
   });
 
-  testWidgets('a problem is told in kind words, and Try again works', (tester) async {
+  testWidgets('a playlist: pick some, numbered, in its own folder', (tester) async {
+    await open(tester);
+    await paste(tester, inList);
+    await tapOn(tester, find.text('Whole list'));
+    expect(find.text('3 videos'), findsOneWidget);
+    expect(find.text('Download 2 videos'), findsOneWidget); // one is private
+    await tapOn(tester, find.textContaining('3.  Video 3'));
+    expect(find.text('Download 1 video'), findsOneWidget);
+    await tapOn(tester, find.text('All'));
+    await tapOn(tester, find.text('Download 2 videos'));
+    expect(engine.saves.map((s) => s.start), ['01 ', '03 ']);
+    expect(engine.saves.first.folder.path, r'C:\Saved\My list');
+    expect(engine.saves.first.option.formats, 'a720+140');
+  });
+
+  testWidgets('more than 50 videos: asks first', (tester) async {
+    listLength = 60;
+    addTearDown(() => listLength = 3);
+    await open(tester);
+    await paste(tester, 'https://www.youtube.com/playlist?list=PL1');
+    await tapOn(tester, find.text('Download 59 videos'));
+    expect(find.text('Download 59 videos?'), findsOneWidget);
+    await tester.tap(find.text('No'));
+    await frames(tester);
+    expect(engine.saves, isEmpty);
+    await tester.enterText(find.widgetWithText(TextField, 'Which ones'), 'abc');
+    await frames(tester);
+    expect(find.text('Use numbers like 1-5, 8, 10-'), findsOneWidget);
+    expect(find.text('Download 0 videos'), findsOneWidget);
+  });
+
+  testWidgets('problems are told in kind words, and Try again works', (tester) async {
     await open(tester);
     engine.readFails = FailureKind.private;
-    await tester.enterText(find.byType(TextField), link);
-    await tester.pumpAndSettle();
+    await paste(tester, link);
     expect(find.text('This video is private.'), findsOneWidget);
     engine.readFails = null;
-    await tapText(tester, 'Try again');
-    await tester.pumpAndSettle();
-    expect(find.text('Download 1080p'), findsOneWidget);
-
-    engine.downloadFails = FailureKind.storageFull;
-    await tapText(tester, 'Download 1080p');
-    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Try again'));
+    await tapOn(tester, find.text('Download 1080p'));
+    engine.saves.single.fail(FailureKind.storageFull);
+    await frames(tester);
     expect(find.textContaining('not enough free space'), findsOneWidget);
-    await tapText(tester, 'Pick another choice');
-    await tester.pumpAndSettle();
-    expect(find.text('Download 1080p'), findsOneWidget);
+    await tapOn(tester, find.byTooltip('Try again'));
+    expect(engine.saves, hasLength(2));
+    await tapOn(tester, find.byTooltip('Pause'));
+    expect(find.textContaining('Paused'), findsOneWidget);
+    await tapOn(tester, find.byTooltip('Cancel'));
+    expect(find.text('Downloads'), findsNothing);
   });
 
-  testWidgets('a whole playlist is not read yet; text without a link does nothing', (tester) async {
+  testWidgets('Ctrl+V anywhere pastes; text without a link does nothing', (tester) async {
     await open(tester);
-    await tester.enterText(find.byType(TextField), 'hello');
-    await tester.pumpAndSettle();
+    await paste(tester, 'hello');
     expect(find.text('Paste a link'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'https://www.youtube.com/playlist?list=PL1');
-    await tester.pumpAndSettle();
-    expect(find.textContaining('whole list or channel'), findsOneWidget);
-    expect(engine.reads, 0);
-  });
-
-  testWidgets('Ctrl+V anywhere pastes', (tester) async {
-    await open(tester);
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async => call.method == 'Clipboard.getData' ? {'text': link} : null,
     );
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await frames(tester);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
-    expect(engine.reads, 1);
-    expect(find.text('Download 1080p'), findsOneWidget);
+    await frames(tester);
+    expect(engine.reads, hasLength(1));
   });
 }
