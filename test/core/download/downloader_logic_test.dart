@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:micbol_player/features/downloader/logic/advice.dart';
-import 'package:micbol_player/features/downloader/logic/command_builder.dart';
-import 'package:micbol_player/features/downloader/logic/download_choice.dart';
-import 'package:micbol_player/features/downloader/logic/failure.dart';
-import 'package:micbol_player/features/downloader/logic/media_info.dart';
-import 'package:micbol_player/features/downloader/logic/sites.dart';
+import 'package:micbol_downloader/core/download/advice.dart';
+import 'package:micbol_downloader/core/download/command_builder.dart';
+import 'package:micbol_downloader/core/download/download_choice.dart';
+import 'package:micbol_downloader/core/download/failure.dart';
+import 'package:micbol_downloader/core/download/media_info.dart';
+import 'package:micbol_downloader/core/download/sites.dart';
 
 /// The value after [option] in [args].
 String? valueOf(List<String> args, String option) {

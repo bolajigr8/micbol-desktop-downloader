@@ -44,7 +44,7 @@ and tests on his PC.** Use they/them for anyone whose pronouns are not known.
 |---|---|---|
 | App | **Flutter 3.47.6 desktop (Windows)**, Riverpod 3, go_router | Same as MICBOL Player; the downloader logic is reused (section 3) |
 | Downloader | **yt-dlp.exe** (official standalone build, Unlicense) | The engine Plus uses; updates itself with `-U` |
-| Media tools | **ffmpeg.exe + ffprobe.exe** (static Windows **GPL** build, e.g. BtbN or gyan.dev) | Joins video+sound, MP3/M4A, cuts parts, covers |
+| Media tools | **ffmpeg.exe + ffprobe.exe** (static Windows **GPL** build by BtbN, 9.1; pin month-end builds only, see `tool/fetch_tools.sh`) | Joins video+sound, MP3/M4A, cuts parts, covers |
 | YouTube helper | **deno.exe** if yt-dlp needs a JavaScript runtime (it does for many YouTube formats since late 2025) — yt-dlp finds it by itself in the same folder on Windows; `command_builder.dart` does NOT pass `--js-runtimes` (it only refuses it from the person), so D1 adds the exact path | Min. deno 2.3 (yt-dlp wiki EJS, 2026-12-30) |
 | Running tools | `dart:io` `Process.start`, reading yt-dlp `--newline --progress-template` lines | No native plugin needed |
 | Storage | `shared_preferences` (settings), `drift` + `sqlite3` (download history) | Proven in MICBOL Player |
@@ -55,8 +55,8 @@ This PC already has what Windows builds need: `flutter doctor` shows **Visual St
 Every new package: check pub.dev date, open issues, licence and **Windows support** first; list it in the summary.
 
 ## 3. Reuse from MICBOL Player (copy, don't rewrite)
-`reuse_from_micbol_player/` holds a snapshot (micbol-player commit `35e736b`, 2026-12-29) of the phone app's
-**pure-Dart downloader logic — no Flutter imports** — and its test:
+`lib/core/download/` started as a copy (micbol-player commit `35e736b`, 2026-12-29; moved in D0) of the phone app's
+**pure-Dart downloader logic — no Flutter imports** — with its test in `test/core/download/`:
 | File | What it does |
 |---|---|
 | `sites.dart` | Finds the site from a link (20 sites), cleans tracking bits |
@@ -65,8 +65,7 @@ Every new package: check pub.dev date, open issues, licence and **Windows suppor
 | `download_choice.dart` | The choices shown to the person |
 | `advice.dart` | The recommendation and its plain-words reason |
 | `failure.dart` | yt-dlp errors → kind messages + the retry ladder (update, other YouTube clients, simpler formats, wait on 429, IPv4) |
-| `test/downloader_logic_test.dart` | Their tests (imports say `package:micbol_player/features/downloader/logic/…` → change to this app's package) |
-In stage D0 move them to `lib/core/download/`, fix the imports, and make the test pass **before changing anything**.
+| `downloader_logic_test.dart` | Their 64 tests |
 PC changes: the phone's "Wi-Fi vs mobile data" advice becomes "free disk space"; the save folder is
 `Downloads\MICBOL Downloader` (or the person's choice); options the phone refuses (`--exec` and similar) stay refused.
 Also copy this helper (from micbol-player `lib/features/editor/logic/edit_list.dart`) for safe Windows file names:
@@ -81,7 +80,7 @@ String cleanFileName(String name) {
 ```
 **Do not copy** the Android parts (`downloader_channel.dart`, Kotlin `Downloader.kt`, youtubedl-android).
 
-## 4. Folder plan (after D0)
+## 4. Folder plan (parts not there yet come in later stages)
 ```
 micbol-downloader/            ← the git repo and the Flutter app root
   CLAUDE.md  docs/  .claude/
@@ -95,7 +94,6 @@ micbol-downloader/            ← the git repo and the Flutter app root
   tools/            yt-dlp.exe, ffmpeg.exe, ffprobe.exe, deno.exe — NOT in git (fetched by tool/fetch_tools.sh)
   installer/        micbol-downloader.iss (Inno Setup)
   test/
-  reuse_from_micbol_player/   ← delete after D0 has moved the files
 ```
 Conventions as in MICBOL Player: feature-first folders; pure logic has **no Flutter imports** (fast unit tests);
 colours/text styles only from `lib/app/theme/`; long work never blocks the UI; every tool call returns a result or a
@@ -144,7 +142,7 @@ clear error code, never crashes the app.
 ## 8. Stages
 | Stage | What | Done when |
 |---|---|---|
-| D0 | `git init`, `flutter create --platforms=windows` (name/ID from open question 1), docs, verify.sh, fetch_tools.sh, reused logic + its tests green, repo on GitHub | analyze + tests pass, the empty app opens on Windows |
+| D0 | `git init`, `flutter create --platforms=windows` (P-4), docs, verify.sh, fetch_tools.sh, reused logic + its tests green, repo on GitHub | analyze + tests pass, the empty app opens on Windows |
 | D1 | Paste → info → choices with sizes → one download with progress, cancel, open folder | a YouTube MP4 and an MP3 saved on Michael's PC |
 | D2 | Download list, 2–3 at once, retry ladder, kind errors, playlists, part of a video, subtitles | the testing list (section 10) passes |
 | D3 | Settings (folder, default quality, dark/light), history, yt-dlp self-update, app update check | an old yt-dlp updates itself |
@@ -155,7 +153,7 @@ clear error code, never crashes the app.
 * Repo: https://github.com/bolajigr8/micbol-desktop-downloader (Michael created it 2026-12-30, private at first; it
   must be **public** before the first release — GPL source, P-3).
 * Releases on GitHub: installer `.exe`, portable `.zip`, `SHA256SUMS.txt`.
-* Download page: a "For PC" section on micbolplayerplus.micbol.org (recommended) or its own page — open question 4.
+* Download page: a "For PC" section on micbolplayerplus.micbol.org (P-7).
   The **Google Play site (micbolplayer.micbol.org) never links to it** (Play policy, MICBOL Player D-41).
 
 ## 10. Testing (before every release)
