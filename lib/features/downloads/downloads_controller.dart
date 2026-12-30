@@ -12,13 +12,19 @@ import '../../core/download/file_names.dart';
 import '../../core/download/sites.dart';
 import '../../core/download/wish.dart';
 import '../../core/tools/tools_runner.dart';
+import '../history/history.dart';
+import '../settings/settings.dart';
+import '../updates/updates.dart';
 import 'job.dart';
 
 /// The app's own folder for unfinished downloads (set in main).
 final workFolderProvider = Provider<Directory>((ref) => throw UnimplementedError('set in main'));
 
+/// The helper programs (set in main, where newer ones are added).
+final toolsProvider = Provider<ToolPaths>((ref) => ToolPaths.find());
+
 final engineProvider = Provider<DownloadEngine>(
-  (ref) => DownloadEngine(tools: ToolPaths.find(), workFolder: ref.watch(workFolderProvider)),
+  (ref) => DownloadEngine(tools: ref.watch(toolsProvider), workFolder: ref.watch(workFolderProvider)),
 );
 
 final jobStoreProvider = Provider<JobStore>(
@@ -26,6 +32,8 @@ final jobStoreProvider = Provider<JobStore>(
 );
 
 final saveFolderProvider = FutureProvider<Directory>((ref) async {
+  final chosen = ref.watch(settingsProvider.select((s) => s.folder));
+  if (chosen != null) return Directory(chosen);
   final downloads = await getDownloadsDirectory();
   final base = downloads?.path ?? p.join(Platform.environment['USERPROFILE'] ?? r'C:\', 'Downloads');
   return Directory(p.join(base, 'MICBOL Downloader'));
@@ -35,9 +43,6 @@ final saveFolderProvider = FutureProvider<Directory>((ref) async {
 final sitePausesProvider = Provider<List<Duration>>(
   (ref) => const [Duration(minutes: 3), Duration(minutes: 10), Duration(minutes: 30)],
 );
-
-/// Downloads at the same time.
-const int maxRunning = 2;
 
 /// What a new row needs.
 class NewJob {
@@ -76,9 +81,13 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
 
   DownloadEngine get _engine => ref.read(engineProvider);
 
+  /// Downloads at the same time.
+  int get _most => ref.read(settingsProvider).atOnce;
+
   @override
   List<DownloadJob> build() {
     ref.onDispose(() => _restTimer?.cancel());
+    ref.listen(settingsProvider.select((s) => s.atOnce), (_, _) => _pump());
     final jobs = ref.watch(jobStoreProvider).load();
     unawaited(_engine.cleanOldWork({for (final j in jobs) j.id}));
     return jobs;
@@ -118,13 +127,13 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
     _pump();
   }
 
-  /// Starts what can start: [maxRunning] at a time, not from a site that is resting.
+  /// Starts what can start: as many at a time as Settings say, not from a site that is resting.
   void _pump() {
     if (_closing || !ref.mounted) return;
     final now = DateTime.now();
     _resting.removeWhere((_, until) => !until.isAfter(now));
     for (final job in state) {
-      if (_runs.length >= maxRunning) break;
+      if (_runs.length >= _most) break;
       if (_runs.containsKey(job.id)) continue;
       final rests = _resting.containsKey(job.link.site.id);
       if (job.status == JobStatus.queued && rests) {
@@ -143,7 +152,7 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
 
   /// While others download, the next link is read already, so it can start at once.
   void _readNext() {
-    if (_early != null || _runs.length < maxRunning) return;
+    if (_early != null || _runs.length < _most) return;
     final next = state.where((j) => j.status == JobStatus.queued && !_runs.containsKey(j.id)).firstOrNull;
     if (next == null || _readings.containsKey(next.id)) return;
     final token = _early = CancelToken();
@@ -176,6 +185,7 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
 
   Future<void> _run(String id, CancelToken token) async {
     Reading? reading;
+    var updated = false;
     try {
       while (true) {
         final job = _job(id)!;
@@ -185,6 +195,14 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
           await _save(job, reading, token);
           return;
         } on DownloadFailure catch (e) {
+          if (e.kind == FailureKind.outdated && !updated) {
+            // The site changed: a newer yt-dlp may know it. Tried again once.
+            updated = true;
+            if (!await ref.read(updatesProvider.notifier).helpsAfterFailure()) rethrow;
+            if (token.cancelled) throw const DownloadFailure(FailureKind.cancelled);
+            if (reading != null) await _engine.forget(reading);
+            continue;
+          }
           if (e.kind != FailureKind.network) rethrow;
           // While reading: wait for the internet, then read again. (While saving the engine waits by itself.)
           if (reading != null) rethrow;
@@ -218,10 +236,11 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
       ),
     );
     final base = await ref.read(saveFolderProvider.future);
+    final folder = job.folder == null ? base : Directory(p.join(base.path, cleanFileName(job.folder!)));
     final saved = await _engine.download(
       reading,
       option,
-      job.folder == null ? base : Directory(p.join(base.path, cleanFileName(job.folder!))),
+      folder,
       id: job.id,
       cancel: token,
       nameStart: job.number == null ? '' : '${job.number} ',
@@ -245,6 +264,32 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
         note: noSubtitles ? 'Saved, but the subtitles were not available.' : null,
       ),
     );
+    // Not waited for: the next download starts at once.
+    if (ref.read(settingsProvider).keepHistory) unawaited(_remember(job, reading.info.title, saved.file));
+  }
+
+  Future<void> _remember(DownloadJob job, String title, File file) async {
+    int? bytes;
+    try {
+      bytes = await file.length();
+    } on FileSystemException {
+      // moved away already
+    }
+    if (!ref.mounted) return;
+    ref
+        .read(historyProvider.notifier)
+        .add(
+          HistoryEntry(
+            link: job.link,
+            title: title,
+            wish: job.wish,
+            path: file.path,
+            saved: DateTime.now(),
+            bytes: bytes,
+            folder: job.folder,
+            number: job.number,
+          ),
+        );
   }
 
   void _stopped(String id, FailureKind kind, CancelToken token) {
@@ -347,18 +392,6 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
     await Future.wait(_runs.values.toList()).timeout(const Duration(seconds: 5), onTimeout: () => []);
     for (final reading in _readings.values) {
       await _engine.forget(reading);
-    }
-  }
-
-  Future<void> openFolder(File file) => _explorer(['/select,', file.path]);
-  Future<void> play(File file) => _explorer([file.path]);
-
-  Future<void> _explorer(List<String> args) async {
-    final windows = Platform.environment['SystemRoot'] ?? r'C:\Windows';
-    try {
-      await Process.start(p.join(windows, 'explorer.exe'), args, mode: ProcessStartMode.detached);
-    } on ProcessException {
-      // Explorer didn't open: the file's name is on the screen.
     }
   }
 }

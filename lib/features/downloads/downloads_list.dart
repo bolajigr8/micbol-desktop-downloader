@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../core/download/failure.dart';
 import '../../core/download/media_info.dart';
+import '../../core/tools/open_with_windows.dart';
 import 'downloads_controller.dart';
 import 'job.dart';
 import 'words.dart';
@@ -100,12 +101,12 @@ class JobTile extends ConsumerWidget {
             if (job.status == JobStatus.done) ...[
               IconButton(
                 tooltip: 'Play',
-                onPressed: () => controller.play(job.file!),
+                onPressed: () => playFile(job.file!),
                 icon: const Icon(Icons.play_arrow_rounded),
               ),
               IconButton(
                 tooltip: 'Open folder',
-                onPressed: () => controller.openFolder(job.file!),
+                onPressed: () => openFolder(job.file!),
                 icon: const Icon(Icons.folder_open_rounded),
               ),
             ] else ...[

@@ -24,3 +24,10 @@
   internet comes back; unfinished downloads kept 7 days; a site's request for a break makes the whole site wait.
 - Helper programs end with the app (Windows job object); only one window. No new packages. 119 tests.
 - Decision P-10. Left: see "Not working / not tested" in the session file; app icon.
+
+## 2026-12-30 — D3: settings, history, updates
+- Settings (folder, usual choice, 1-3 at once, look, history, updates), History (search, download again), yt-dlp updated by the
+  app, a line when a newer app is out. 140 tests.
+- Packages: shared_preferences 2.5.6, file_selector 1.1.0 (BSD-3, Flutter team). Decisions P-11, P-12.
+- Fixed: `lib/core/tools/` was missing from the repo since D1.
+- Left: see "Not tested" in the session file; app icon.

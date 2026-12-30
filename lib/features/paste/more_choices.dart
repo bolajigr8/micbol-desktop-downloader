@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_spacing.dart';
 import '../../core/download/download_choice.dart';
+import '../../core/download/languages.dart';
 import '../../core/download/media_info.dart';
 import 'link_controller.dart';
 
@@ -98,19 +99,6 @@ class _ListItemsState extends State<ListItems> {
   }
 }
 
-/// Languages offered for a whole playlist (its videos are not read yet).
-const Map<String, String> _commonLanguages = {
-  'en': 'English',
-  'ar': 'Arabic',
-  'fr': 'French',
-  'ha': 'Hausa',
-  'ig': 'Igbo',
-  'pt': 'Portuguese',
-  'es': 'Spanish',
-  'sw': 'Swahili',
-  'yo': 'Yoruba',
-};
-
 /// Part of the video and subtitles: closed until wanted.
 class MoreChoices extends StatelessWidget {
   const MoreChoices(this.state, this.controller, {super.key});
@@ -138,6 +126,12 @@ class MoreChoices extends StatelessWidget {
               ? 'Only a part'
               : 'Subtitles',
         ),
+        // Closed, it still tells that subtitles are on (they can come from Settings).
+        subtitle: subtitles && state.subtitles != null
+            ? Text(
+                'Subtitles: ${languages.where((l) => l.value == state.subtitles).firstOrNull?.label ?? state.subtitles}',
+              )
+            : null,
         childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -195,7 +189,7 @@ class MoreChoices extends StatelessWidget {
     return [
       const DropdownMenuEntry(value: null, label: 'No subtitles'),
       if (info.isList)
-        for (final e in _commonLanguages.entries) DropdownMenuEntry(value: e.key, label: e.value)
+        for (final e in commonLanguages.entries) DropdownMenuEntry(value: e.key, label: e.value)
       else ...[
         for (final e in info.subtitles.entries) DropdownMenuEntry(value: e.key, label: e.value),
         for (final e in auto) DropdownMenuEntry(value: e.key, label: '${e.value} (automatic)'),

@@ -10,7 +10,7 @@ pubspec_overrides.yaml
 .vscode/
 
 # Downloaded tools (fetched by tool/fetch_tools.sh, checked by SHA-256)
-tools/
+/tools/
 
 # Installer output
 installer/Output/

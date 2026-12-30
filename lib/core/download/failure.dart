@@ -30,6 +30,9 @@ enum FailureKind {
   paid,
   drm,
   storageFull,
+
+  /// The save folder is gone (a drive that is not plugged in).
+  folderMissing,
   cancelled,
   nothing,
   notReady,
@@ -49,6 +52,7 @@ enum FailureKind {
     paid,
     drm,
     storageFull,
+    folderMissing,
     cancelled,
   }.contains(this);
 }

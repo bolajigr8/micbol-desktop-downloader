@@ -12,3 +12,5 @@
 | 2026-12-30 | **P-8** Core goal: the app must be fast at downloading the option the person picks | Michael |
 | 2026-12-30 | **P-9** The normal choice is Fast (smallest good file at the chosen picture size, often AV1); "Plays everywhere" (H.264) is one click away | Michael |
 | 2026-12-30 | **P-10** A download never fails because the internet is gone: it waits, keeps its part and goes on by itself; unfinished downloads are kept 7 days after closing | Michael (asked for it; details in the approved D2 plan) |
+| 2026-12-30 | **P-11** The app updates yt-dlp by itself (official `yt-dlp_win.zip`, SHA-256 checked, started once before use, goes back when it doesn't work), daily and when a site changed; can be switched off | Michael (approved D3 plan) |
+| 2026-12-30 | **P-12** History is a small file (newest 1,000), not drift + sqlite3 (changes P-1) | Michael (approved D3 plan) |

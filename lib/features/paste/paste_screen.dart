@@ -4,16 +4,21 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/app.dart';
+import '../../app/router.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../core/download/download_choice.dart';
 import '../../core/download/media_info.dart';
 import '../../core/download/save_options.dart';
 import '../../core/download/sites.dart';
+import '../../core/tools/github_release.dart';
+import '../../core/tools/open_with_windows.dart';
 import '../downloads/downloads_controller.dart';
 import '../downloads/downloads_list.dart';
 import '../downloads/words.dart';
+import '../updates/updates.dart';
 import 'link_controller.dart';
 import 'more_choices.dart';
 
@@ -56,7 +61,8 @@ class _PasteScreenState extends ConsumerState<PasteScreen> {
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.keyV ||
-        !HardwareKeyboard.instance.isControlPressed) {
+        !HardwareKeyboard.instance.isControlPressed ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
       return false;
     }
     final focused = FocusManager.instance.primaryFocus?.context;
@@ -106,6 +112,7 @@ class _PasteScreenState extends ConsumerState<PasteScreen> {
     final top = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _NewVersion(),
         if (welcome) const _Welcome(),
         Row(
           children: [
@@ -141,7 +148,22 @@ class _PasteScreenState extends ConsumerState<PasteScreen> {
       ],
     );
     return Scaffold(
-      appBar: AppBar(title: const Text(appName)),
+      appBar: AppBar(
+        title: const Text(appName),
+        actions: [
+          IconButton(
+            tooltip: 'History',
+            onPressed: () => context.push(AppRoutes.history),
+            icon: const Icon(Icons.history_rounded),
+          ),
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => context.push(AppRoutes.settings),
+            icon: const Icon(Icons.settings_rounded),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+      ),
       body: welcome
           ? Center(
               child: SingleChildScrollView(padding: const EdgeInsets.all(AppSpacing.lg), child: centred(top)),
@@ -169,6 +191,34 @@ class _PasteScreenState extends ConsumerState<PasteScreen> {
                 ],
               ],
             ),
+    );
+  }
+}
+
+/// A quiet line when a newer app is ready.
+class _NewVersion extends ConsumerWidget {
+  const _NewVersion();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final version = ref.watch(updatesProvider.select((u) => u.newApp));
+    if (version == null) return const SizedBox.shrink();
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: ListTile(
+        leading: const Icon(Icons.new_releases_rounded),
+        title: Text('Version $version is ready'),
+        trailing: Wrap(
+          children: [
+            TextButton(onPressed: () => openPage('$appReleases/latest'), child: const Text('Get it')),
+            IconButton(
+              tooltip: 'Not now',
+              onPressed: ref.read(updatesProvider.notifier).hideNewApp,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
