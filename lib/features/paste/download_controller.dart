@@ -246,6 +246,9 @@ class DownloadController extends Notifier<DownloadState> {
   Future<void> stopForExit() async {
     _cancel?.cancel();
     await _job.timeout(const Duration(seconds: 5), onTimeout: () {});
+    // The saved answer holds the person's link: it goes too.
+    final reading = _reading;
+    if (reading != null) await (await ref.read(engineProvider.future)).forget(reading);
   }
 
   Future<void> openFolder() async => _explorer(['/select,', state.file!.path]);

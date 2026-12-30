@@ -12,3 +12,9 @@
 - Decisions P-4 to P-7. Checked on Michael's PC: release build, open, shrink, close.
 - Tools fetched and checked: yt-dlp 2026.12.12, deno 2.9.10, ffmpeg/ffprobe 9.1 (30 Nov 2026 build).
 - Left: app icon, single instance (section 7).
+
+## 2026-12-30 — D1: one video or its sound
+- Paste -> choices with sizes (Fast / Plays everywhere) -> progress, Cancel, Play, Open folder; kind errors; never overwrites.
+- Speed: unpacked yt-dlp, YouTube light route first, the link is read once, exact smallest files, resume after a drop.
+- Packages: path_provider 2.1.7, path 1.9.1 (BSD-3), integration_test (Flutter). 98 tests. Decisions P-8, P-9.
+- Left: see "Not tested" in the session file; single instance; app icon.

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:micbol_downloader/core/download/command_builder.dart';
 import 'package:micbol_downloader/core/download/download_choice.dart';
@@ -57,6 +59,14 @@ void main() {
     expect(options[3].fileBytes, 10000000);
     expect(options[4].fileBytes, 14400000);
     expect(options[4].downloadBytes, 10000000);
+  });
+
+  test('a real YouTube answer (light route, 2026-12-30)', () {
+    final real = MediaInfo.tryParse(File('test/fixtures/youtube_light_route.json').readAsStringSync())!;
+    List<String?> ids(bool everywhere) => [for (final o in saveOptions(real, playsEverywhere: everywhere)) o.formats];
+    expect(ids(false), ['401+140', '400+140', '399+140', '398+140', '397+140', '396+140', '395+140', '140', '140']);
+    expect(ids(true), ['299+140', '298+140', '135+140', '134+140', '133+140', '140', '140']);
+    expect(saveOptions(real, playsEverywhere: false).every((o) => o.fileBytes != null), isTrue);
   });
 
   test('Plays everywhere is H.264 only; sizes without it are not offered', () {

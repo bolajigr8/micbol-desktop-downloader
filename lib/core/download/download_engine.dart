@@ -58,8 +58,8 @@ bool fitsOnDisk(SaveOption option, int? freeBytes) =>
     freeBytes == null || (option.downloadBytes ?? 0) * 2 + _reserveBytes <= freeBytes;
 
 class DownloadEngine {
-  DownloadEngine({required this.tools, required this.workFolder})
-    : _runner = ToolsRunner(tools, cacheFolder: p.join(workFolder.path, 'cache'));
+  DownloadEngine({required this.tools, required this.workFolder, ToolsRunner? runner})
+    : _runner = runner ?? ToolsRunner(tools, cacheFolder: p.join(workFolder.path, 'cache'));
 
   final ToolPaths tools;
 
@@ -161,7 +161,8 @@ class DownloadEngine {
           }
         }
         final kind = result.code == 0 ? FailureKind.nothing : classifyFailure('failed', result.errors);
-        if (useReading && !kind.isFinal) {
+        // The line dropped: the same file goes on where it stopped, without asking the site again.
+        if (useReading && !kind.isFinal && kind != FailureKind.network) {
           useReading = false; // the saved addresses may be old: read the link again first
           continue;
         }

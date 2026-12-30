@@ -121,7 +121,8 @@ List<SaveOption> saveOptions(MediaInfo info, {required bool playsEverywhere}) {
     }
     // Windows needs a paid add-on for HEVC: only when there is nothing else.
     if (best.length > 1) best.remove('hevc');
-    final picks = best.values.toList()..sort((a, b) => (total(a) ?? 1 << 62).compareTo(total(b) ?? 1 << 62));
+    int weight(FormatInfo f) => total(f) ?? f.bytesFor(seconds) ?? 1 << 62;
+    final picks = best.values.toList()..sort((a, b) => weight(a).compareTo(weight(b)));
     final pick = picks.first;
     options.add(
       SaveOption(

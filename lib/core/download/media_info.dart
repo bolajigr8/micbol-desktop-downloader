@@ -20,7 +20,7 @@ class FormatInfo {
     this.width,
     this.protocol = '',
     this.channels,
-    this.languagePreference = 0,
+    this.languagePreference = -1,
     this.drm = false,
   });
 
@@ -38,7 +38,7 @@ class FormatInfo {
     width: _int(j['width']),
     protocol: '${j['protocol'] ?? ''}',
     channels: _int(j['audio_channels']),
-    languagePreference: _int(j['language_preference']) ?? 0,
+    languagePreference: _int(j['language_preference']) ?? -1,
     drm: j['has_drm'] == true,
   );
 
@@ -61,7 +61,7 @@ class FormatInfo {
   final String protocol;
   final int? channels;
 
-  /// Higher = the video's own language (dubbed sound tracks are lower).
+  /// Higher = the video's own language (dubbed sound tracks are lower); -1 = not said.
   final int languagePreference;
   final bool drm;
 
