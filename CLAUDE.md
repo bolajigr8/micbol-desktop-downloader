@@ -120,6 +120,8 @@ clear error code, never crashes the app.
    "exit code 1"). Times shown as `1:05:09`.
 9. **No copying another product's identity.** Our own name, icon and look; no YouTube/TikTok logo as the app's identity.
 10. At the end of every stage run `/handoff`.
+11. **The ready app always goes to `C:\Users\MICBOL\Desktop\Flutter Apps\apps\MICBOL Downloader\`** (Michael, 2026-12-31): only the
+    newest installer. `tool/build_installer.sh` puts it there; tell Michael that path.
 
 ## 6. Licences and legal (must be right before the first release)
 * App code: **GPL-3.0**, repo **public** (matches Plus and the GPL ffmpeg build).
