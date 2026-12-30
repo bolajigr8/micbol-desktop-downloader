@@ -37,6 +37,7 @@ class FakeEngine implements DownloadEngine {
   final List<String> reads = [];
   final List<FakeSave> saves = [];
   final List<String> discarded = [];
+  int forgotten = 0;
   Completer<void>? site;
 
   FakeSave saveOf(String title) => saves.lastWhere((s) => s.reading.info.title == title);
@@ -77,7 +78,7 @@ class FakeEngine implements DownloadEngine {
   Future<void> discard(String id) async => discarded.add(id);
 
   @override
-  Future<void> forget(Reading reading) async {}
+  Future<void> forget(Reading reading) async => forgotten++;
 
   @override
   Future<void> cleanOldWork(Set<String> keep) async {}

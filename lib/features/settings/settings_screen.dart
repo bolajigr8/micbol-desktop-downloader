@@ -1,7 +1,9 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/router.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../core/download/languages.dart';
 import '../downloads/downloads_controller.dart';
@@ -117,6 +119,12 @@ class SettingsScreen extends ConsumerWidget {
                         onPressed: updates.checking ? null : ref.read(updatesProvider.notifier).checkNow,
                         child: const Text('Check now'),
                       ),
+                    ),
+                    ListTile(
+                      title: const Text('About this app'),
+                      subtitle: const Text('Licences, source code and privacy.'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(AppRoutes.about),
                     ),
                   ]),
                 ],

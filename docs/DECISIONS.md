@@ -14,3 +14,4 @@
 | 2026-12-30 | **P-10** A download never fails because the internet is gone: it waits, keeps its part and goes on by itself; unfinished downloads are kept 7 days after closing | Michael (asked for it; details in the approved D2 plan) |
 | 2026-12-30 | **P-11** The app updates yt-dlp by itself (official `yt-dlp_win.zip`, SHA-256 checked, started once before use, goes back when it doesn't work), daily and when a site changed; can be switched off | Michael (approved D3 plan) |
 | 2026-12-30 | **P-12** History is a small file (newest 1,000), not drift + sqlite3 (changes P-1) | Michael (approved D3 plan) |
+| 2026-12-30 | **P-13** First release = 1.0.0: per-user installer (Inno Setup) + portable zip; icon = orange tile with a dark down arrow; the ffmpeg "shared" build; app updates open the release page (no installing from inside the app yet) | Michael (approved D4 plan) |

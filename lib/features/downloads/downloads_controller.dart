@@ -79,13 +79,15 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
   int _counter = 0;
   bool _closing = false;
 
-  DownloadEngine get _engine => ref.read(engineProvider);
+  /// Kept: a download that is ending may still need it after the list itself is gone.
+  late DownloadEngine _engine;
 
   /// Downloads at the same time.
   int get _most => ref.read(settingsProvider).atOnce;
 
   @override
   List<DownloadJob> build() {
+    _engine = ref.read(engineProvider);
     ref.onDispose(() => _restTimer?.cancel());
     ref.listen(settingsProvider.select((s) => s.atOnce), (_, _) => _pump());
     final jobs = ref.watch(jobStoreProvider).load();

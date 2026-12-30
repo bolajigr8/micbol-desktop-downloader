@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/tools/tools_runner.dart';
 import 'core/tools/ytdlp_update.dart';
+import 'features/about/about_screen.dart';
 import 'features/downloads/downloads_controller.dart';
 import 'features/history/history.dart';
 import 'features/settings/settings.dart';
@@ -16,6 +17,7 @@ import 'features/updates/updates.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  addOurLicenses();
   final (cache, own, prefs) = await (
     getApplicationCacheDirectory(),
     getApplicationSupportDirectory(),

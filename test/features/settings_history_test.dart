@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:micbol_downloader/core/download/sites.dart';
 import 'package:micbol_downloader/core/download/wish.dart';
 import 'package:micbol_downloader/core/tools/tools_runner.dart';
 import 'package:micbol_downloader/core/tools/ytdlp_update.dart';
+import 'package:micbol_downloader/features/about/about_screen.dart';
 import 'package:micbol_downloader/features/downloads/downloads_controller.dart';
 import 'package:micbol_downloader/features/downloads/job.dart';
 import 'package:micbol_downloader/features/history/history.dart';
@@ -88,6 +90,29 @@ void main() {
 
   test('the version in the app is the one in pubspec.yaml', () {
     expect(File('pubspec.yaml').readAsStringSync(), contains('\nversion: $appVersion+'));
+  });
+
+  testWidgets('About: from Settings; version, every program with its licence, all licences', (tester) async {
+    addOurLicenses();
+    await tester.runAsync(prepare);
+    final app = container();
+    addTearDown(app.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(container: app, child: const DownloaderApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('About this app'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('About this app'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About this app'));
+    await tester.pumpAndSettle();
+    expect(find.text('Version $appVersion'), findsOneWidget);
+    for (final (name, license, _) in helperPrograms) {
+      expect(find.text(name), findsOneWidget);
+      expect(find.text(license), findsWidgets);
+    }
+    final names = (await tester.runAsync(() => LicenseRegistry.licenses.expand((l) => l.packages).toSet()))!;
+    expect(names, containsAll(['MICBOL Downloader', 'yt-dlp', 'FFmpeg', 'Deno']));
   });
 
   test('settings are kept; strange ones become the normal ones', () async {

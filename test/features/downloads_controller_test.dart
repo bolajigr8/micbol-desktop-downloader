@@ -35,12 +35,12 @@ void main() {
   late FakeEngine engine;
   late ProviderContainer app;
 
-  ProviderContainer open() => ProviderContainer(
+  ProviderContainer open({Duration siteRest = const Duration(milliseconds: 300)}) => ProviderContainer(
     overrides: [
       workFolderProvider.overrideWithValue(dir),
       engineProvider.overrideWithValue(engine),
       saveFolderProvider.overrideWith((ref) => Directory(r'C:\Saved')),
-      sitePausesProvider.overrideWithValue(const [Duration(milliseconds: 300), Duration(milliseconds: 300)]),
+      sitePausesProvider.overrideWithValue([siteRest, siteRest]),
     ],
   );
 
@@ -154,7 +154,18 @@ void main() {
     expect(jobs().first.note, contains('started again'));
   });
 
+  /// Waits until a row has [wanted]; a busy PC may need longer than usual.
+  Future<void> becomes(String title, JobStatus wanted) async {
+    for (var i = 0; i < 500 && status()[title] != wanted; i++) {
+      await settle(10);
+    }
+    expect(status()[title], wanted);
+  }
+
   test('a robot check: the whole site rests, other sites go on, then it continues', () async {
+    // Long enough that a busy PC sees the rest before it is over.
+    app.dispose();
+    app = open(siteRest: const Duration(seconds: 2));
     list().add([job('a'), job('b'), job('v', site: 'https://vimeo.com/')]);
     await settle();
     engine.saveOf('a').fail(FailureKind.botCheck);
@@ -162,10 +173,15 @@ void main() {
     expect(status(), {'a': JobStatus.waitingSite, 'b': JobStatus.running, 'v': JobStatus.running});
     list().add([job('c')]);
     engine.saveOf('v').finish();
+    await becomes('c', JobStatus.waitingSite);
+    await becomes('a', JobStatus.running);
+  });
+
+  test('closed just when a download starts: no error, and what was read is thrown away', () async {
+    list().add([job('a')]);
+    app.dispose();
     await settle();
-    expect(status()['c'], JobStatus.waitingSite);
-    await settle(400);
-    expect(status()['a'], JobStatus.running);
+    expect(engine.forgotten, 1);
   });
 
   test('a final problem fails only that row, and Try again works', () async {
