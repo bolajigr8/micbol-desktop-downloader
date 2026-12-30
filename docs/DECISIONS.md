@@ -1,0 +1,11 @@
+# DECISIONS — numbered, newest last (P = PC app)
+
+| Date | Decision | Who |
+|---|---|---|
+| 2026-12-29 | **P-1** Stack: Flutter desktop (Windows first), Riverpod, go_router; yt-dlp.exe + ffmpeg/ffprobe (GPL build) + deno if needed, run with `Process.start`; shared_preferences + drift; Inno Setup installer + portable zip; GitHub releases + daily update check | Plan agreed with Michael (MICBOL Player, desktop_downloader/CLAUDE.md) |
+| 2026-12-29 | **P-2** Reuse the phone app's pure-Dart downloader logic (6 files + test) instead of rewriting; Android parts are not copied | Same |
+| 2026-12-29 | **P-3** App code GPL-3.0, public repo; privacy by default (no analytics, no account) | Same |
+| 2026-12-30 | **P-4** Name **MICBOL Downloader**; package `micbol_downloader`, ID `com.micbol.downloader`; GitHub repo `bolajigr8/micbol-desktop-downloader` | Michael |
+| 2026-12-30 | **P-5** Windows first; Mac/Linux later | Michael |
+| 2026-12-30 | **P-6** No code signing for now (no money spent); the download page explains the Windows warning | Michael |
+| 2026-12-30 | **P-7** Free, like Plus; download page = a "For PC" section on the Plus page | Michael |

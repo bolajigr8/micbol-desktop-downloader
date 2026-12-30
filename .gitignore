@@ -1,0 +1,32 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+*.iml
+.idea/
+.vscode/
+
+# Downloaded tools (fetched by tool/fetch_tools.sh, checked by SHA-256)
+tools/*.exe
+tools/*.zip
+
+# Installer output
+installer/Output/
+dist/
+
+# Secrets — never commit
+.env
+.env.*
+*.pfx
+*.p12
+*.cer
+signing.properties
+
+# Verify logs
+tool/.verify-logs/
+
+# Claude Code local settings
+.claude/settings.local.json
