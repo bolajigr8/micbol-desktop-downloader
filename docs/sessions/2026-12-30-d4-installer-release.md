@@ -30,3 +30,12 @@ New tool on this PC only: Inno Setup 6.7.3 (free, via winget). No new packages i
 
 ## Needs Michael
 - Yes to the plan and the icon; a clean PC or Windows Sandbox (needs admin and a restart).
+
+## "Can't you test here?" - the open D3 tests, done by Claude on this PC (2026-12-30)
+- Open folder and Play (the app's own code, not the buttons): names with spaces, comma, &, brackets, emoji: right. **Fault found and
+  fixed:** a comma in a path without any space (`C:\Videos\a,b.mp4`). `test/core/tools/open_with_windows_test.dart`.
+- Fast (AV1) videos: Michael's `.mp4` player is VLC 3.0.23; it opens and decodes them (dav1d).
+- 1080p to the end: Sintel trailer, 11 MB in 3 min 12 s on a slow line, the whole file decodes.
+- Choosing a folder in the real Windows window: `integration_test/choose_folder_test.dart` + `tool/choose_folder.ps1`.
+- Still not tested: Wi-Fi really off, a USB stick taken out, 4K to the end, a clean PC (this one has developer tools; Windows Sandbox
+  is not turned on and needs admin rights).
