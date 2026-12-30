@@ -1,19 +1,18 @@
 # NEXT — where we are (update after every meaningful step)
 
-**Date:** 2026-12-30 · **Stage:** D3 built on branch `feat/d3-settings-history-updates`; Michael tests, then merges.
+**Date:** 2026-12-30 · **Stage:** D0-D3 merged. D4 plan written on `feat/d4-installer-release`; waits for Michael's approval.
+Branch `fix/open-names-with-comma` (fix + this plan) is pushed; Michael merges it.
 
 ## Where we stand
-- D0, D1, D2 are merged, but `main` misses `lib/core/tools/` until D3 is merged (it can't be built from GitHub before that).
-- D3 works: settings, history, yt-dlp updates by itself. 140 tests and the Windows build pass.
-- What was and was not tried: `docs/sessions/2026-12-30-d3-settings-history-updates.md`.
+- `main` is complete again (D3, PR #4): downloads, settings, history, yt-dlp updates by itself. 141 tests pass.
+- D4 plan: `docs/sessions/2026-12-30-d4-installer-release.md`. Nothing of it is built yet.
 
 ## Next 3 steps
-1. Michael merges D3 (it repairs `main`) and tests it.
-2. Plan D4 (installer, portable zip, licences, About, GitHub release, download page) and wait for approval.
-3. Build D4.
+1. Michael approves the D4 plan and the icon.
+2. Build D4 (icon, smaller ffmpeg, licences, About, installer, portable zip).
+3. Test on a clean Windows, then the first GitHub release (public only after Michael says yes).
 
 ## Open questions for Michael
-- Results of the tests: Wi-Fi off during a download, close and open again, Play, Open folder, a 1080p video, choosing a folder.
-- Does a Fast (AV1) file play in your usual player?
-- App icon: the window still has Flutter's standard icon. Needed for D4.
+- Wi-Fi really off for a few minutes during a download (Claude tested only a cut line of 45 s).
+- App icon: a suggestion was drawn for the D4 plan; is it good?
 - Does a Vimeo link work for you on another connection (phone hotspot)?

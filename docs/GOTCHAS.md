@@ -49,3 +49,5 @@
   checks it. Look at `git status` after making new folders.
 - Everything in the downloads controller that is not needed for the next download must not be waited for (`unawaited`): it
   keeps a place in the list busy.
+- **Explorer needs quotes around every path**: `Process.start` leaves them out when there is no space, and then a comma cuts the
+  name (`C:\Videos\a,b.mp4`: Play did nothing, Open folder went to the wrong place). `open_with_windows.dart` adds them itself.
