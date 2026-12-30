@@ -47,4 +47,11 @@ wait $A; wait $B
 printf '<Configuration><MappedFolders><MappedFolder><HostFolder>%s</HostFolder><SandboxFolder>C:\\Users\\WDAGUtilityAccount\\Desktop\\MICBOL</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder></MappedFolders></Configuration>\n' \
   "$(cygpath -w "$ROOT/dist" | sed 's/&/\&amp;/g')" >dist/Clean-PC-test.wsb
 rm -rf "$ROOT/dist/stage"
-echo "READY: dist/"
+# The ready app for Michael: only the newest installer, in "Flutter Apps/apps/MICBOL Downloader".
+READY="$ROOT/../apps/$NAME"
+mkdir -p "$READY"
+cp "dist/$SETUP" "$READY/$SETUP.new" && mv -f "$READY/$SETUP.new" "$READY/$SETUP"
+for old in "$READY"/MICBOL-Downloader-Setup-*.exe; do
+  if [ "$old" != "$READY/$SETUP" ]; then rm -f "$old"; fi
+done
+echo "READY: dist/ and apps/$NAME/$SETUP"
