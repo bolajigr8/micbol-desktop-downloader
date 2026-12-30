@@ -1,4 +1,4 @@
-// Opens the real Windows app the way main() does, and takes pictures of Settings and History. No downloads.
+// Opens the real Windows app the way main() does, and takes pictures of Settings, History and About. No downloads.
 // Run: flutter test integration_test/screens_test.dart -d windows --dart-define=OUT=C:/some/empty/folder
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -14,6 +14,7 @@ import 'package:micbol_downloader/core/download/sites.dart';
 import 'package:micbol_downloader/core/download/wish.dart';
 import 'package:micbol_downloader/core/tools/tools_runner.dart';
 import 'package:micbol_downloader/core/tools/ytdlp_update.dart';
+import 'package:micbol_downloader/features/about/about_screen.dart';
 import 'package:micbol_downloader/features/downloads/downloads_controller.dart';
 import 'package:micbol_downloader/features/history/history.dart';
 import 'package:micbol_downloader/features/updates/updates.dart';
@@ -24,6 +25,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('Settings and History in the real window', (tester) async {
+    addOurLicenses(); // Flutter leaves its own list out in tests.
     final picture = GlobalKey();
     Future<void> shot(String name) async {
       await tester.pumpAndSettle();
@@ -77,6 +79,25 @@ void main() {
     }
     debugPrint('CHECK ${app.read(updatesProvider).downloader} ${app.read(updatesProvider).message}');
     await shot('settings_end');
+    await tester.ensureVisible(find.text('About this app'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About this app'));
+    await tester.pumpAndSettle();
+    // The icon is read from the disk.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await shot('about');
+    await tester.scrollUntilVisible(find.text('All licences'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('All licences'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All licences'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+    await shot('licences');
+    expect(find.text('FFmpeg'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(app.read(updatesProvider).message, 'The downloader is up to date.');
   });
 }
