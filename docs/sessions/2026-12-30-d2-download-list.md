@@ -35,3 +35,26 @@ Michael: write the dropped-line bug into MICBOL Player's docs; go on to the next
 8. Tests, then real checks: playlist of 3, part, subtitles, cancel one of two, internet off for minutes, close and reopen; one link each from Facebook,
    TikTok, Instagram, X, Vimeo.
 No new packages. Finished downloads leave the list when the app closes; history is D3.
+
+## Built (Michael approved the plan, 2026-12-30)
+All 8 points. Code: `lib/features/downloads/` (list, rows, saved list), `lib/features/paste/` (link, choices, playlist, part,
+subtitles), `lib/core/download/wish.dart`, engine waiting / pausing, `windows_job.dart`, single window in `main.cpp`.
+Changed on the way: VP9 + AAC is saved as `.mp4` (yt-dlp made `.mkv`); Ctrl+V works whatever was clicked last.
+A site that asks for a break rests 3, 10, then 30 minutes; after that the row fails.
+
+## Checked on Michael's PC
+- `bash tool/verify.sh --build`: all pass, 119 tests, Windows build.
+- Real app window, YouTube playlist items 1-3: two at once, closed and opened inside the test (not a real restart), Continue
+  all, 3 files saved.
+- Part 1:00-1:30 with automatic English subtitles: 30.0 s, subtitles inside the MP4.
+- Line cut for 45 s through a local relay: went on and the file is whole. yt-dlp's own retries did it; the app's "Waiting for
+  the internet" did not come up there (the check whether the site can be reached goes around the relay). Only tests cover it.
+- Forced stop of the downloading program: no yt-dlp left, 16 MB part kept, went on from 35%.
+- Release app started twice: one window.
+- X, Facebook, Instagram, TikTok: one public link each saved (that Instagram clip has no sound on the site either).
+
+## Not working / not tested
+- Vimeo: refused from this connection in all three ways the app tries (normal, embed, phone). One link tried.
+- TikTok: 2 of 3 links "IP address is blocked from accessing this post".
+- Internet really off (Wi-Fi switched off) in the real app; a real restart of the PC or app with unfinished rows.
+- Play, Open folder, closing the window during a download, playlists above 50, written subtitles, 1080p / 4K to the end.

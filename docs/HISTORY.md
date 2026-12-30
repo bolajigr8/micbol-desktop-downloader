@@ -18,3 +18,9 @@
 - Speed: unpacked yt-dlp, YouTube light route first, the link is read once, exact smallest files, resume after a drop.
 - Packages: path_provider 2.1.7, path 1.9.1 (BSD-3), integration_test (Flutter). 98 tests. Decisions P-8, P-9.
 - Left: see "Not tested" in the session file; single instance; app icon.
+
+## 2026-12-30 — D2: download list
+- List with pause / continue / cancel / try again, two at once; playlists, part of a video, subtitles; goes on after the
+  internet comes back; unfinished downloads kept 7 days; a site's request for a break makes the whole site wait.
+- Helper programs end with the app (Windows job object); only one window. No new packages. 119 tests.
+- Decision P-10. Left: see "Not working / not tested" in the session file; app icon.

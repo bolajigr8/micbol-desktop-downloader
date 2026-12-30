@@ -16,6 +16,7 @@ class SaveOption {
     this.fileBytes,
     this.downloadBytes,
     this.partSeconds,
+    this.mp4 = false,
   });
 
   /// "1080p", "4K", "Sound only (M4A)".
@@ -34,6 +35,9 @@ class SaveOption {
 
   /// Length of the part, when only a part is saved.
   final double? partSeconds;
+
+  /// Picture and sound fit in an MP4 (yt-dlp itself would make an .mkv of VP9 + AAC, which fewer players open).
+  final bool mp4;
 
   bool get isAudio => choice.kind == SaveKind.audio;
 }
@@ -136,6 +140,7 @@ List<SaveOption> saveOptions(MediaInfo info, {required bool playsEverywhere}) {
         formats: _ids([pick, if (!pick.hasAudio && sound != null) sound]),
         fileBytes: total(pick),
         downloadBytes: total(pick),
+        mp4: !pick.hasAudio && _family(pick) != 'other' && (sound?.isAac ?? false),
       ),
     );
   }

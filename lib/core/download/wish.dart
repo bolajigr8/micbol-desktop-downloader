@@ -90,6 +90,7 @@ SaveOption? optionFor(Wish wish, MediaInfo info) {
     formats: base.formats,
     fileBytes: base.fileBytes == null ? null : (base.fileBytes! * share).round(),
     downloadBytes: base.downloadBytes == null ? null : (base.downloadBytes! * share).round(),
+    mp4: base.mp4,
     partSeconds: wish.isPart && seconds < double.infinity ? seconds.toDouble() : null,
     choice: base.choice.copyWith(
       from: () => wish.from,

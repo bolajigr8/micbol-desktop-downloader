@@ -234,7 +234,11 @@ class DownloadEngine {
                 attempt: attempt,
                 formats: option.formats,
                 // The format is in the name: another file can never be glued to the unfinished one.
-                extra: const ['-o', '%(id).60B-%(format_id).40B.%(ext)s'],
+                extra: [
+                  '-o',
+                  '%(id).60B-%(format_id).40B.%(ext)s',
+                  if (option.mp4) ...['--merge-output-format', 'mp4'],
+                ],
               ),
             ],
             cancel,

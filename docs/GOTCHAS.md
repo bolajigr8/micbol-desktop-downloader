@@ -36,3 +36,9 @@
 - "unable to download video data: timed out" is a dropped line, not a refusal: keep the same file (fixed in `failure.dart`;
   MICBOL Player's copy still has it).
 - When testing speed, first check the line itself (a speed-test site, `ping -n 12 1.1.1.1`): Wi-Fi drops look like throttling.
+- yt-dlp puts VP9 + AAC in an `.mkv` unless told `--merge-output-format mp4` (`SaveOption.mp4` decides).
+- `CallbackShortcuts` stops working when nothing has the focus: for a key that must work everywhere use
+  `HardwareKeyboard.instance.addHandler`.
+- TikTok blocks some posts per connection ("Your IP address is blocked") while others work: try another post before
+  looking for a bug. Vimeo refused every way from Michael's connection (2026-12-30).
+- An automatic picture right after a tap shows half-finished animations (boxes looked filled): pump twice first.

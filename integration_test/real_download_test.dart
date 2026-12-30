@@ -74,6 +74,7 @@ void main() {
     expect(read.stage, Stage.choosing);
     await tester.enterText(find.widgetWithText(TextField, 'Which ones'), items);
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
     await shot('list');
     await tapOn(find.text(size));
     final count = app.read(linkProvider).ticked.length;

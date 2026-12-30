@@ -61,6 +61,16 @@ void main() {
     expect(options[4].downloadBytes, 10000000);
   });
 
+  test('VP9 with AAC goes into an MP4; unknown kinds are left to yt-dlp', () {
+    final aac = sound('140', 'mp4a.40.2', 10);
+    expect(saveOptions(info([aac, video('v', 640, 360, 'vp9', 5)]), playsEverywhere: false).first.mp4, isTrue);
+    expect(saveOptions(info([aac, video('v', 640, 360, 'vp8', 5)]), playsEverywhere: false).first.mp4, isFalse);
+    expect(
+      saveOptions(info([sound('251', 'opus', 9), video('v', 640, 360, 'vp9', 5)]), playsEverywhere: false).first.mp4,
+      isFalse,
+    );
+  });
+
   test('a real YouTube answer (light route, 2026-12-30)', () {
     final real = MediaInfo.tryParse(File('test/fixtures/youtube_light_route.json').readAsStringSync())!;
     List<String?> ids(bool everywhere) => [for (final o in saveOptions(real, playsEverywhere: everywhere)) o.formats];
