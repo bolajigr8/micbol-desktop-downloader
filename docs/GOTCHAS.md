@@ -55,6 +55,9 @@
   faster. Check the SHA-256 after joining.
 - Tests that wait a fixed few milliseconds fail on a busy PC: wait for the state itself (`becomes` in
   `downloads_controller_test.dart`), and give short states (a rest of 0.3 s) enough time to be seen.
+- A test that fails only now and then: read its message before explaining it. "robot check" looked like bad timing, but the
+  downloads controller used `ref` in a `finally` after it was closed. Keep what an ending job needs in a field, not behind `ref`.
+- Never run `flutter test` several times at once in one project: they share `build/test_cache` and can hang.
 - `bash tool/verify.sh | tail && git push` pushes also when a check failed (the result is that of `tail`): `set -o pipefail` first.
 - Flutter leaves its own licence list out in tests: an empty list in a test picture is not a fault of the app.
 - Inno Setup's remover runs as `_unins.tmp` (that is the process name in PowerShell); with `/VERYSILENT` alone it still asks its

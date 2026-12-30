@@ -177,6 +177,13 @@ void main() {
     await becomes('a', JobStatus.running);
   });
 
+  test('closed just when a download starts: no error, and what was read is thrown away', () async {
+    list().add([job('a')]);
+    app.dispose();
+    await settle();
+    expect(engine.forgotten, 1);
+  });
+
   test('a final problem fails only that row, and Try again works', () async {
     list().add([job('a')]);
     await settle();

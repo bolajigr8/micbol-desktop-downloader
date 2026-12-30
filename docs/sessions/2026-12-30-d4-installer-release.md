@@ -48,7 +48,9 @@ Points 1-7. Inno Setup 6.7.3 installed for this user only.
   open; installing over it removes old parts; removing: saved videos stay; settings stay with "No" and go with "Yes".
 - Portable zip starts from a folder with spaces (made before the ffmpeg change). Defender: no threats in either file.
 - ffmpeg old against new: join, MP3 and exact cut give the same bytes at the same speed. Real part (10 s) and MP3 saved with it.
-- 142 tests, analyze, Windows build. About and licences seen in the real window.
+- 143 tests, analyze, Windows build. About and licences seen in the real window.
+
+- Found by a test that failed now and then: closing the list just when a download starts gave a hidden error; fixed, with a test.
 
 ## Not tested
 - A clean Windows; Windows 10; the blue SmartScreen warning; the installer's pages by hand (only silent installs).

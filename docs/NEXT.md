@@ -3,7 +3,7 @@
 **Date:** 2026-12-30 · **Stage:** D4 built on `feat/d4-installer-release` (it also contains `fix/open-names-with-comma`); not released.
 
 ## Where we stand
-- Installer and portable zip are in `dist/` (made by `tool/build_installer.sh`, not in git). 142 tests pass.
+- Installer and portable zip are in `dist/` (made by `tool/build_installer.sh`, not in git). 143 tests pass.
 - What was and was not tried: `docs/sessions/2026-12-30-d4-installer-release.md`.
 
 ## Next 3 steps

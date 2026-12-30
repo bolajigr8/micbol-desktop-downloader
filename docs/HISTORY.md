@@ -36,5 +36,5 @@
 - Icon (`tool/make_icon.ps1`), About with all licences, `LICENSE` + `LICENSES/`, version 1.0.0.
 - `tool/build_installer.sh` + `installer/micbol-downloader.iss`: Setup 116 MB, portable zip 158 MB, SHA256SUMS.txt.
 - ffmpeg "shared" build: same files made, same speed, tools folder 467 -> 324 MB.
-- Fixed: Play / Open folder with a comma in a path without spaces. 142 tests. Decision P-13. No new packages in the app.
+- Fixed: Play / Open folder with a comma in a path without spaces. 143 tests. Decision P-13. No new packages in the app.
 - Left: clean PC test, release on GitHub, "For PC" on the Plus page (`docs/for-pc-section.md`).
