@@ -123,6 +123,8 @@ class MediaInfo {
     this.extractor = '',
     this.webpageUrl,
     this.startsAt,
+    this.subtitles = const {},
+    this.autoSubtitles = const {},
   });
 
   factory MediaInfo.fromJson(Map<String, Object?> j) {
@@ -131,7 +133,12 @@ class MediaInfo {
     final entries = <EntryInfo>[
       if (rawEntries is List)
         for (final e in rawEntries)
-          if (e is Map) EntryInfo.fromJson(e.cast<String, Object?>()),
+          // A channel: its tabs (Videos, Shorts) are lists themselves.
+          if (e is Map && e['entries'] is List)
+            for (final inner in e['entries'] as List)
+              if (inner is Map) EntryInfo.fromJson(inner.cast<String, Object?>()) else ...const <EntryInfo>[]
+          else if (e is Map)
+            EntryInfo.fromJson(e.cast<String, Object?>()),
     ];
     final rawFormats = j['formats'];
     final formats = <FormatInfo>[
@@ -169,6 +176,8 @@ class MediaInfo {
       extractor: '${j['extractor_key'] ?? j['extractor'] ?? ''}',
       webpageUrl: j['webpage_url'] as String?,
       startsAt: release == null ? null : DateTime.fromMillisecondsSinceEpoch(release * 1000),
+      subtitles: _languages(j['subtitles']),
+      autoSubtitles: _languages(j['automatic_captions']),
     );
   }
 
@@ -214,6 +223,10 @@ class MediaInfo {
   /// An upcoming premiere / live: when it starts.
   final DateTime? startsAt;
 
+  /// Language code → name: written by people, and made by the site's computer.
+  final Map<String, String> subtitles;
+  final Map<String, String> autoSubtitles;
+
   /// Seconds of all (available) items of a list.
   double get listSeconds => entries.where((e) => !e.unavailable).fold(0, (sum, e) => sum + (e.duration ?? 0));
 
@@ -245,6 +258,16 @@ class MediaInfo {
     return out;
   }
 }
+
+Map<String, String> _languages(Object? raw) => {
+  if (raw is Map)
+    for (final e in raw.entries)
+      if (e.key != 'live_chat' && e.value is List && (e.value as List).isNotEmpty)
+        '${e.key}': switch ((e.value as List).first) {
+          {'name': final String name} => name,
+          _ => '${e.key}',
+        },
+};
 
 int? _int(Object? v) => v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
 double? _num(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -9,10 +10,14 @@ import '../../app/theme/app_spacing.dart';
 import '../../core/download/download_choice.dart';
 import '../../core/download/media_info.dart';
 import '../../core/download/save_options.dart';
-import 'download_controller.dart';
-import 'words.dart';
+import '../../core/download/sites.dart';
+import '../downloads/downloads_controller.dart';
+import '../downloads/downloads_list.dart';
+import '../downloads/words.dart';
+import 'link_controller.dart';
+import 'more_choices.dart';
 
-/// Paste a link → choose → save.
+/// Paste a link → choose → it joins the download list below.
 class PasteScreen extends ConsumerStatefulWidget {
   const PasteScreen({super.key});
 
@@ -22,97 +27,148 @@ class PasteScreen extends ConsumerStatefulWidget {
 
 class _PasteScreenState extends ConsumerState<PasteScreen> {
   final _text = TextEditingController();
-  late final DownloadController _controller = ref.read(downloadProvider.notifier);
-  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onExitRequested: () async {
-      await _controller.stopForExit();
-      return AppExitResponse.exit;
-    },
-  );
+  late final LinkController _controller = ref.read(linkProvider.notifier);
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle; // starts listening
+    HardwareKeyboard.instance.addHandler(_onKey);
+    final downloads = ref.read(downloadsProvider.notifier);
+    final link = _controller;
+    _lifecycle = AppLifecycleListener(
+      onExitRequested: () async {
+        await Future.wait([downloads.stopForExit(), link.stopForExit()]);
+        return AppExitResponse.exit;
+      },
+    );
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _lifecycle.dispose();
     _text.dispose();
     super.dispose();
   }
 
+  /// Ctrl+V anywhere in the window, whatever was clicked last. A text box that is being typed in handles its own.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyV ||
+        !HardwareKeyboard.instance.isControlPressed) {
+      return false;
+    }
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused?.findAncestorWidgetOfExactType<EditableText>() != null) return false;
+    unawaited(_paste());
+    return true;
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
-    if (!mounted || text.isEmpty || _controller.busy) return;
+    if (!mounted || text.isEmpty) return;
     _text.text = text;
     _controller.setText(text);
   }
 
+  Future<void> _download() async {
+    final state = ref.read(linkProvider);
+    final count = state.ticked.length;
+    if (state.isList && count > 50) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Download $count videos?'),
+          content: const Text('This can take a long time and a lot of space. The site may also ask for breaks.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yes, download')),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    _controller.download();
+    _text.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(downloadProvider);
-    final busy = state.stage == Stage.downloading;
-    // Ctrl+V anywhere in the window (the text box handles its own).
-    return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.keyV, control: true): _paste},
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(title: const Text(appName)),
-          body: Align(
-            alignment: state.stage == Stage.empty ? Alignment.center : Alignment.topCenter,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 680),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (state.stage == Stage.empty) const _Welcome(),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _text,
-                            enabled: !busy,
-                            onChanged: _controller.setText,
-                            decoration: const InputDecoration(
-                              border: OutlineInputBorder(),
-                              prefixIcon: Icon(Icons.link_rounded),
-                              hintText: 'https://…',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        SizedBox(
-                          height: 56,
-                          child: FilledButton.icon(
-                            onPressed: busy ? null : _paste,
-                            icon: const Icon(Icons.content_paste_rounded),
-                            label: const Text('Paste'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    ...switch (state.stage) {
-                      Stage.empty => const <Widget>[],
-                      Stage.reading => [_Reading(site: state.link!.site.name)],
-                      Stage.choosing => [_VideoCard(state.info!), _Choices(state, _controller)],
-                      Stage.downloading => [_VideoCard(state.info!), _Progress(state, _controller)],
-                      Stage.done => [_VideoCard(state.info!), _Done(state, _controller)],
-                      Stage.failed => [if (state.info != null) _VideoCard(state.info!), _Failed(state, _controller)],
-                    },
-                  ],
+    final state = ref.watch(linkProvider);
+    final ids = ref.watch(downloadsProvider.select((jobs) => jobs.map((j) => j.id).join(' ')));
+    final jobs = ids.isEmpty ? const <String>[] : ids.split(' ');
+    final welcome = state.stage == Stage.empty && jobs.isEmpty;
+    Widget centred(Widget child) => Center(
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
+    );
+    final top = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (welcome) const _Welcome(),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _text,
+                onChanged: _controller.setText,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.link_rounded),
+                  hintText: 'https://…',
                 ),
               ),
             ),
-          ),
+            const SizedBox(width: AppSpacing.sm),
+            SizedBox(
+              height: 56,
+              child: FilledButton.icon(
+                onPressed: _paste,
+                icon: const Icon(Icons.content_paste_rounded),
+                label: const Text('Paste'),
+              ),
+            ),
+          ],
         ),
-      ),
+        const SizedBox(height: AppSpacing.md),
+        ...switch (state.stage) {
+          Stage.empty => const <Widget>[],
+          Stage.reading => [_Reading(site: state.link!.site.name)],
+          Stage.choosing => [_VideoCard(state.info!), _Choices(state, _controller, _download)],
+          Stage.failed => [_Failed(state, _controller)],
+        },
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text(appName)),
+      body: welcome
+          ? Center(
+              child: SingleChildScrollView(padding: const EdgeInsets.all(AppSpacing.lg), child: centred(top)),
+            )
+          : CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+                  sliver: SliverToBoxAdapter(child: centred(top)),
+                ),
+                if (jobs.isNotEmpty) ...[
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
+                    sliver: SliverToBoxAdapter(
+                      child: centred(const Align(alignment: Alignment.centerLeft, child: DownloadsHeader())),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+                    sliver: SliverList.builder(
+                      itemCount: jobs.length,
+                      itemBuilder: (_, i) => centred(JobTile(jobs[i], key: ValueKey(jobs[i]))),
+                    ),
+                  ),
+                ],
+              ],
+            ),
     );
   }
 }
@@ -168,7 +224,11 @@ class _VideoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final length = info.duration == null ? '' : clockOf(Duration(seconds: info.duration!.round()));
+    final length = info.isList
+        ? '${info.entries.length} videos'
+        : info.duration == null
+        ? ''
+        : clockOf(Duration(seconds: info.duration!.round()));
     final details = [info.uploader ?? '', length].where((t) => t.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -218,19 +278,33 @@ class _NoPicture extends StatelessWidget {
 }
 
 class _Choices extends StatelessWidget {
-  const _Choices(this.state, this.controller);
+  const _Choices(this.state, this.controller, this.onDownload);
 
-  final DownloadState state;
-  final DownloadController controller;
+  final LinkState state;
+  final LinkController controller;
+  final VoidCallback onDownload;
 
   @override
   Widget build(BuildContext context) {
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final reasons = state.reasons.map(reasonText).nonNulls;
     final option = state.option;
+    final count = state.ticked.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (state.link!.kind == LinkKind.videoInList) ...[
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, icon: Icon(Icons.movie_rounded), label: Text('This video')),
+              ButtonSegment(value: true, icon: Icon(Icons.playlist_play_rounded), label: Text('Whole list')),
+            ],
+            selected: {state.isList},
+            onSelectionChanged: (s) => controller.setWholeList(s.first),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        if (state.isList) ...[ListItems(state, controller), const SizedBox(height: AppSpacing.sm)],
         SegmentedButton<bool>(
           segments: const [
             ButtonSegment(value: false, icon: Icon(Icons.bolt_rounded), label: Text('Fast')),
@@ -257,13 +331,30 @@ class _Choices extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: Text(reason, textAlign: TextAlign.center, style: muted),
           ),
+        if (state.isList)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              'A video without this size takes the next smaller one. Sizes in MB show when each video starts.',
+              textAlign: TextAlign.center,
+              style: muted,
+            ),
+          ),
+        const SizedBox(height: AppSpacing.sm),
+        MoreChoices(state, controller),
         const SizedBox(height: AppSpacing.md),
         FilledButton.icon(
-          onPressed: option == null ? null : controller.download,
+          onPressed: state.canDownload ? onDownload : null,
           icon: const Icon(Icons.download_rounded),
           label: Padding(
             padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Text(option == null ? 'Download' : 'Download ${option.label}'),
+            child: Text(
+              state.isList
+                  ? 'Download $count ${count == 1 ? 'video' : 'videos'}'
+                  : option == null
+                  ? 'Download'
+                  : 'Download ${option.label}',
+            ),
           ),
         ),
       ],
@@ -289,112 +380,20 @@ class _Choices extends StatelessWidget {
   }
 }
 
-class _Progress extends StatelessWidget {
-  const _Progress(this.state, this.controller);
-
-  final DownloadState state;
-  final DownloadController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final now = state.progress;
-    final percent = now?.fraction == null ? '' : '  ${(now!.fraction! * 100).floor()}%';
-    final details = now == null || now.finishing
-        ? ''
-        : [
-            now.totalBytes == null ? sizeLabel(now.bytes) : '${sizeLabel(now.bytes)} of ${sizeLabel(now.totalBytes!)}',
-            if (now.speed != null) '${sizeLabel(now.speed!.round())} a second',
-            if (now.left != null) leftText(now.left!),
-          ].join('  ·  ');
-    final title = now == null
-        ? 'Starting…'
-        : now.finishing
-        ? 'Almost done: getting the file ready…'
-        : 'Saving ${state.selected}$percent';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.sm),
-        LinearProgressIndicator(value: now?.fraction, minHeight: 8, borderRadius: BorderRadius.circular(4)),
-        const SizedBox(height: AppSpacing.sm),
-        Text(details),
-        const SizedBox(height: AppSpacing.md),
-        Align(
-          child: OutlinedButton.icon(
-            onPressed: controller.stop,
-            icon: const Icon(Icons.close_rounded),
-            label: const Text('Cancel'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Done extends StatelessWidget {
-  const _Done(this.state, this.controller);
-
-  final DownloadState state;
-  final DownloadController controller;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Icon(Icons.check_circle_rounded, size: 48, color: Theme.of(context).colorScheme.primary),
-      const SizedBox(height: AppSpacing.sm),
-      Text('Saved', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: AppSpacing.xs),
-      SelectableText(state.file!.path, textAlign: TextAlign.center),
-      const SizedBox(height: AppSpacing.md),
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [
-          FilledButton.icon(
-            onPressed: controller.play,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Play'),
-          ),
-          OutlinedButton.icon(
-            onPressed: controller.openFolder,
-            icon: const Icon(Icons.folder_open_rounded),
-            label: const Text('Open folder'),
-          ),
-          TextButton(onPressed: controller.chooseAgain, child: const Text('Save another size')),
-        ],
-      ),
-    ],
-  );
-}
-
 class _Failed extends StatelessWidget {
   const _Failed(this.state, this.controller);
 
-  final DownloadState state;
-  final DownloadController controller;
+  final LinkState state;
+  final LinkController controller;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Icon(Icons.info_outline_rounded, size: 48, color: Theme.of(context).colorScheme.error),
       const SizedBox(height: AppSpacing.sm),
-      Text(
-        state.isListLink
-            ? 'This link is a whole list or channel. For now, paste the link of one video.'
-            : failureText(state.failure!),
-        textAlign: TextAlign.center,
-      ),
+      Text(failureText(state.failure!), textAlign: TextAlign.center),
       const SizedBox(height: AppSpacing.md),
-      if (!state.isListLink)
-        Wrap(
-          spacing: AppSpacing.sm,
-          children: [
-            FilledButton(onPressed: controller.retry, child: const Text('Try again')),
-            if (state.info != null)
-              TextButton(onPressed: controller.chooseAgain, child: const Text('Pick another choice')),
-          ],
-        ),
+      FilledButton(onPressed: controller.retry, child: const Text('Try again')),
     ],
   );
 }

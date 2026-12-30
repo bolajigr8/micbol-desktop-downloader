@@ -1,13 +1,15 @@
 // Tries the real engine without the app window (needs internet and tools/).
-// Usage: dart run tool/try_download.dart <link> <folder> [fast|everywhere|m4a|mp3|list|cancel] [size]
+// Usage: dart run tool/try_download.dart <link> <folder> [fast|everywhere|m4a|mp3|list|pause] [size] [from-to] [language]
 // ignore_for_file: avoid_print
 import 'dart:async';
 import 'dart:io';
 
+import 'package:micbol_downloader/core/download/download_choice.dart';
 import 'package:micbol_downloader/core/download/download_engine.dart';
 import 'package:micbol_downloader/core/download/media_info.dart';
 import 'package:micbol_downloader/core/download/save_options.dart';
 import 'package:micbol_downloader/core/download/sites.dart';
+import 'package:micbol_downloader/core/download/wish.dart';
 import 'package:micbol_downloader/core/tools/disk_space.dart';
 import 'package:micbol_downloader/core/tools/tools_runner.dart';
 
@@ -28,20 +30,30 @@ Future<void> main(List<String> args) async {
       print('  ${o.label}: ${o.formats} ${o.fileBytes == null ? '?' : sizeLabel(o.fileBytes!)}');
     }
     if (mode == 'list') return;
-    final option = switch (mode) {
-      'm4a' => options.firstWhere((o) => o.label.contains('M4A')),
-      'mp3' => options.firstWhere((o) => o.label.contains('MP3')),
-      _ => recommendedOption(options, sound: false, size: size)!,
-    };
+    final times = args.length > 4 && args[4].contains('-') ? args[4].split('-') : null;
+    final wish = Wish(
+      kind: mode == 'm4a' || mode == 'mp3' ? SaveKind.audio : SaveKind.video,
+      audioFormat: mode == 'mp3' ? AudioFormat.mp3 : AudioFormat.m4a,
+      playsEverywhere: mode == 'everywhere',
+      size: size,
+      from: times == null ? null : parseClock(times[0]),
+      to: times == null ? null : parseClock(times[1]),
+      subtitles: args.length > 5 ? args[5] : null,
+    );
+    final option = optionFor(wish, reading.info)!;
+    print('taking ${option.formats} subtitles ${option.choice.subtitles.name} ${option.choice.subtitleLangs}');
     clock.reset();
     final cancel = CancelToken();
-    if (mode == 'cancel') Timer(const Duration(seconds: 6), cancel.cancel);
+    if (mode == 'pause') Timer(const Duration(seconds: 8), () => cancel.cancel(keep: true));
     var updates = 0;
-    final file = await engine.download(
+    final saved = await engine.download(
       reading,
       option,
       Directory('${folder.path}\\saved'),
+      id: 'dl-1',
       cancel: cancel,
+      nameEnd: wish.nameEnd,
+      onWaiting: (w) => print('  waiting for internet: $w'),
       onProgress: (now) {
         if (updates++ % 20 == 0 || now.finishing) {
           print(
@@ -50,7 +62,10 @@ Future<void> main(List<String> args) async {
         }
       },
     );
-    print('SAVED in ${clock.elapsed}: ${file.path} ${sizeLabel(await file.length())}');
+    print(
+      'SAVED in ${clock.elapsed}: ${saved.file.path} ${sizeLabel(await saved.file.length())} '
+      'without subtitles: ${saved.withoutSubtitles}',
+    );
   } on DownloadFailure catch (e) {
     print('STOPPED after ${clock.elapsed}: ${e.kind.name}');
   }

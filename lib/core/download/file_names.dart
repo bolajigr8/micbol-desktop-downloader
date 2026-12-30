@@ -17,10 +17,17 @@ String cleanFileName(String name) {
   return _reserved.hasMatch(s) ? '_$s' : s;
 }
 
-/// Moves [from] into [folder] as [title]; adds " (2)", " (3)" … when the name is taken. Returns the new file.
-Future<File> moveWithoutOverwriting(File from, Directory folder, String title) async {
+/// Moves [from] into [folder] as [title]; adds " (2)", " (3)" … when the name is taken.
+/// [start] ("01 ") and [end] (" (1.00-2.30)") are never cut off. Returns the new file.
+Future<File> moveWithoutOverwriting(
+  File from,
+  Directory folder,
+  String title, {
+  String start = '',
+  String end = '',
+}) async {
   await folder.create(recursive: true);
-  final name = cleanFileName(title);
+  final name = '$start${cleanFileName(title)}$end';
   final ext = p.extension(from.path);
   for (var i = 1; ; i++) {
     final to = File(p.join(folder.path, '$name${i == 1 ? '' : ' ($i)'}$ext'));
