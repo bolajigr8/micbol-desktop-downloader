@@ -24,3 +24,15 @@
 - The first `flutter test` and Windows build are slow (several minutes in total); later ones are faster.
 - **Git Bash's `unzip` does not match `*` across folders** (`*ffmpeg.exe` misses `…/bin/ffmpeg.exe`): find the full name
   with `unzip -Z1` first.
+- **YouTube soon asks "are you a bot?" / LOGIN_REQUIRED after many reads in a short time** (about 20 in an hour of testing).
+  Test with one link at a time, use other sites for the general flow, and wait before trying again.
+- **YouTube light route**: `--extractor-args youtube:player_client=visionos` needs no deno, answered in 5 s against 12 s and
+  gave all sizes up to 4K (2026-12-30). The engine tries it first, then the normal way.
+- **`$PWD` in Git Bash is `/c/…`; inside `deno:$PWD/…` it is not translated**, so yt-dlp silently runs without deno. Use
+  `cygpath -m`. Check the `[debug] JS runtimes` line with `-v`.
+- Git Bash treats `tools/yt-dlp` and `tools/yt-dlp.exe` as the same name in tests like `[ -d … ]`.
+- YouTube lists sound without rates in some answers (ids 233, 234): the later one is better.
+- Widget tests: no `pumpAndSettle` while a progress bar without a value is on screen (it never stops moving).
+- "unable to download video data: timed out" is a dropped line, not a refusal: keep the same file (fixed in `failure.dart`;
+  MICBOL Player's copy still has it).
+- When testing speed, first check the line itself (a speed-test site, `ping -n 12 1.1.1.1`): Wi-Fi drops look like throttling.

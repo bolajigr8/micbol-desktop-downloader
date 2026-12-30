@@ -167,6 +167,21 @@ FailureKind classifyFailure(String code, String? message) {
   ])) {
     return FailureKind.formatMissing;
   }
+  // The line dropped while the video came in: go on with the same file (PC app; the phone app calls this forbidden).
+  if (m.contains('unable to download video data') &&
+      !_any(m, ['403', 'forbidden']) &&
+      _any(m, [
+        'timed out',
+        'timeout',
+        'connection',
+        'getaddrinfo',
+        'failed to resolve',
+        'incompleteread',
+        'ssl',
+        'eof',
+      ])) {
+    return FailureKind.network;
+  }
   if (_any(m, [
     'http error 403',
     'forbidden',

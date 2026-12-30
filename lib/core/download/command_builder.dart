@@ -66,12 +66,13 @@ List<String> _siteFixes(FoundLink link, Attempt attempt) => [
   ],
 ];
 
-/// Options to download [link] as [choice]. [listTitle]: the list's name when the whole list is downloaded.
+/// Options to download [link] as [choice]. [formats]: the exact files to take (PC app, "399+140"), tried first.
 List<String> downloadArgs(
   FoundLink link,
   DownloadChoice choice, {
   Attempt attempt = const Attempt(),
   List<String> extra = const [],
+  String? formats,
 }) {
   final list = link.hasList && choice.wholeList;
   final args = <String>[
@@ -100,9 +101,9 @@ List<String> downloadArgs(
 
   // ---- what to download ------------------------------------------------------------------------------------------
   if (choice.kind == SaveKind.audio) {
-    args.addAll(_audio(choice, attempt));
+    args.addAll(_preferFormats(_audio(choice, attempt), formats, attempt));
   } else {
-    args.addAll(_video(choice, attempt));
+    args.addAll(_preferFormats(_video(choice, attempt), formats, attempt));
   }
 
   // ---- lists ----------------------------------------------------------------------------------------------------
@@ -135,6 +136,13 @@ List<String> downloadArgs(
   args.addAll(extra);
   args.add(_urlFor(link, attempt));
   return args;
+}
+
+/// Puts the exact [formats] before the general rule in "-f" (unless a retry wants simpler files).
+List<String> _preferFormats(List<String> args, String? formats, Attempt attempt) {
+  if (formats == null || attempt.simpleFormat || attempt.singleFile || attempt.noTools) return args;
+  final i = args.indexOf('-f') + 1;
+  return [...args]..[i] = '$formats/${args[i]}';
 }
 
 String _hms(Duration d) =>

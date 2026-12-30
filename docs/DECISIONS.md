@@ -9,3 +9,5 @@
 | 2026-12-30 | **P-5** Windows first; Mac/Linux later | Michael |
 | 2026-12-30 | **P-6** No code signing for now (no money spent); the download page explains the Windows warning | Michael |
 | 2026-12-30 | **P-7** Free, like Plus; download page = a "For PC" section on the Plus page | Michael |
+| 2026-12-30 | **P-8** Core goal: the app must be fast at downloading the option the person picks | Michael |
+| 2026-12-30 | **P-9** The normal choice is Fast (smallest good file at the chosen picture size, often AV1); "Plays everywhere" (H.264) is one click away | Michael |

@@ -10,8 +10,9 @@ TOOLS="$ROOT/tools"
 DL="$TOOLS/.download"
 mkdir -p "$DL"
 
-YTDLP_URL="https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe"
-YTDLP_SHA="4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+# The unpacked yt-dlp (.zip) starts about 3 times faster than the single yt-dlp.exe.
+YTDLP_URL="https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_win.zip"
+YTDLP_SHA="838224680e56894d2873fad6441c29a6f52641d96f7ecfd03dd3c799be53a9d7"
 
 DENO_URL="https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip"
 DENO_SHA="a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d"
@@ -39,6 +40,13 @@ fetch() {
     return 1
   fi
   case "$file" in
+    */yt-dlp.zip) # a whole folder: unpack it beside the old one, then swap
+           rm -rf "$DL/yt-dlp.new" "$DL/yt-dlp.old"
+           unzip -q "$file" -d "$DL/yt-dlp.new" || return 1
+           rm -f "$TOOLS/yt-dlp.exe" # the single file used before D1 (Git Bash mixes it up with the folder)
+           [ ! -d "$TOOLS/yt-dlp" ] || mv "$TOOLS/yt-dlp" "$DL/yt-dlp.old" || return 1
+           mv "$DL/yt-dlp.new" "$TOOLS/yt-dlp" || return 1
+           rm -rf "$DL/yt-dlp.old" "$file" ;;
     *.zip) for exe in "$@"; do
              # The full name inside the zip: in Git Bash's unzip a * does not match across folders.
              inside=$(unzip -Z1 "$file" | tr -d '\r' | grep -E "(^|/)${exe//./\\.}\$" | head -1)
@@ -46,13 +54,13 @@ fetch() {
              unzip -p "$file" "$inside" >"$DL/$exe.new" && mv -f "$DL/$exe.new" "$TOOLS/$exe" || return 1
            done
            rm -f "$file" ;;
-    *) mv -f "$file" "$TOOLS/$1" || return 1 ;;
+    *) echo "$name: unknown file type"; return 1 ;;
   esac
   echo "$sha" >"$stamp"
   echo "$name: OK"
 }
 
-fetch yt-dlp "$YTDLP_URL" "$YTDLP_SHA" yt-dlp.download yt-dlp.exe & A=$!
+fetch yt-dlp "$YTDLP_URL" "$YTDLP_SHA" yt-dlp.zip yt-dlp/yt-dlp.exe & A=$!
 fetch deno "$DENO_URL" "$DENO_SHA" deno.zip deno.exe & B=$!
 fetch ffmpeg "$FFMPEG_URL" "$FFMPEG_SHA" ffmpeg.zip ffmpeg.exe ffprobe.exe & C=$!
 FAILED=0
@@ -61,7 +69,7 @@ for job in $A $B $C; do wait "$job" || FAILED=1; done
 
 chmod +x "$TOOLS"/*.exe
 echo
-echo "yt-dlp   $("$TOOLS/yt-dlp.exe" --version | tr -d '\r')"
+echo "yt-dlp   $("$TOOLS/yt-dlp/yt-dlp.exe" --version | tr -d '\r')"
 "$TOOLS/deno.exe" --version | head -1 | tr -d '\r'
 "$TOOLS/ffmpeg.exe" -hide_banner -version | head -1 | tr -d '\r'
 "$TOOLS/ffprobe.exe" -hide_banner -version | head -1 | tr -d '\r'

@@ -150,8 +150,7 @@ clear error code, never crashes the app.
 | Later | Mac/Linux, tray mode, "send to phone" (QR code over Wi-Fi) | when Michael asks |
 
 ## 9. Repo, release, download page
-* Repo: https://github.com/bolajigr8/micbol-desktop-downloader (Michael created it 2026-12-30, private at first; it
-  must be **public** before the first release — GPL source, P-3).
+* Repo: https://github.com/bolajigr8/micbol-desktop-downloader (created 2026-12-30, **public**, P-3).
 * Releases on GitHub: installer `.exe`, portable `.zip`, `SHA256SUMS.txt`.
 * Download page: a "For PC" section on micbolplayerplus.micbol.org (P-7).
   The **Google Play site (micbolplayer.micbol.org) never links to it** (Play policy, MICBOL Player D-41).
