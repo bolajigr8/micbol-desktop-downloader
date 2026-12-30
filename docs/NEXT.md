@@ -1,22 +1,21 @@
 # NEXT — where we are (update after every meaningful step)
 
-**Date:** 2026-12-30 · **Stage:** D0 done on branch `feat/d0-setup` (pushed; waits for Michael's merge).
+**Date:** 2026-12-30 · **Stage:** D1 planned on branch `feat/d1-first-download`; waits for Michael's approval.
 
 ## Where we stand
-- The app opens on Windows with a "Paste a link" screen that does nothing yet. It cannot download.
-- `bash tool/verify.sh --build`: all pass, 66 tests (64 reused + 2 new).
-- `tool/fetch_tools.sh`: yt-dlp 2026.12.12, deno 2.9.10, ffmpeg + ffprobe 9.1 fetched, SHA-256 checked, all start.
+- D0 merged (PR 1). The app opens but cannot download yet. The repo is public.
+- Speed measured and D1 plan written: `docs/sessions/2026-12-30-d1-first-download.md`.
 
 ## Next 3 steps
-1. Michael merges `feat/d0-setup`.
-2. `git switch main && git pull`.
-3. `/stage D1` (plan first).
+1. Michael approves the D1 plan and picks the normal choice: Fast or Plays everywhere.
+2. Build D1, with a real MP4 and MP3 on Michael's PC.
+3. Michael tests and merges.
 
 ## To remember for D1
 - Add `--js-runtimes deno:<path>`, `-P` work folder, `--progress --newline --no-quiet` (see Downloader.kt in MICBOL Player).
 - Never overwrite: add " (2)" to the name. `cleanFileName` + Windows reserved names.
 
 ## Open questions for Michael
-- Make the GitHub repo public (needed before the first release, P-3).
+- D1: is Fast (smaller file) or Plays everywhere (H.264) the normal choice?
 - App icon: the window still has Flutter's standard icon.
 - The empty folder `reuse_from_micbol_player/` can be deleted by hand (its files were moved).
