@@ -29,3 +29,18 @@ Michael: "proceed" after D2 (merged, PR #3).
    with D4, when there is one.
 5. Tests, then a real check: start with yt-dlp 2026.12.06 and see the app update itself to the newest and save a video.
 New packages: shared_preferences 2.5.6, file_selector 1.1.0 (both by the Flutter team, support Windows).
+
+## Built (Michael approved the plan, 2026-12-30)
+All 5 points. Code: `lib/features/settings/`, `history/`, `updates/`, `lib/core/tools/ytdlp_update.dart` + `github_release.dart`.
+- Found and fixed: `lib/core/tools/` was never on GitHub (`.gitignore`), so the repo could not be built from D1 on. A clean clone
+  now analyzes without problems.
+
+## Checked on Michael's PC
+- Tests, analyze and the Windows release build (see the last `verify.sh --build`).
+- Real update from GitHub, outside the app window (`tool/try_update.dart`): 2026.12.06 -> 2026.12.12 in 69 s, a sound saved with the
+  new one, found again at the next start.
+- Real window: main, History, Settings, "Check now" -> "The downloader is up to date."
+
+## Not tested
+- Choosing a folder in the real Windows window; a save folder on a USB stick that is taken out.
+- Play and Open folder; "Get it" (there is no release yet); an update after a real site change (only in tests).
