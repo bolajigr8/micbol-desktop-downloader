@@ -4,3 +4,10 @@
 - From the MICBOL Player plan (`desktop_downloader/CLAUDE.md`, PR #25). CLAUDE.md, docs/, .claude/ (settings + /resume,
   /stage, /verify-all, /handoff), reuse_from_micbol_player/ (6 logic files + test, micbol-player 35e736b), .gitignore.
 - No Flutter app and no git repo yet (stage D0). Open questions in NEXT.md.
+
+## 2026-12-30 — D0: empty Windows app
+- git repo started; Flutter 3.47.6 Windows app `micbol_downloader`; window 1000×720, smallest 720×560, MICBOL colours.
+- Phone logic moved to `lib/core/download/` unchanged, 64 tests pass; 2 new tests open the app (light and dark).
+- Packages: flutter_riverpod 3.5.0, go_router 18.2.1. Scripts: `tool/verify.sh`, `tool/fetch_tools.sh`.
+- Decisions P-4 to P-7. Checked on Michael's PC: release build, open, shrink, close.
+- Left: first push, app icon, single instance (section 7), ffmpeg check (see NEXT.md).

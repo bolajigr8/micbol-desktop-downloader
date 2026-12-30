@@ -17,3 +17,8 @@
 ## Windows desktop (expected)
 - yt-dlp prints progress with `\r` unless `--newline` is given — always pass `--newline`.
 - Killing yt-dlp does not kill the ffmpeg it started: use `taskkill /T /F /PID <pid>`.
+- **BtbN ffmpeg daily builds are deleted after about two weeks**; month-end builds stay. Pin a month-end build. The repo
+  moved to `FFmpeg-Builds/FFmpeg-Builds` (old links redirect; use `curl -L`).
+- On Windows yt-dlp finds `deno.exe` by itself when it is in the same folder; from elsewhere: `--js-runtimes deno:<path>`.
+- Claude Code cannot push `main` (deny rule in `.claude/settings.json`): Michael runs the very first push.
+- The first `flutter test` and Windows build are slow (several minutes in total); later ones are faster.
