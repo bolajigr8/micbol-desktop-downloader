@@ -35,12 +35,12 @@ void main() {
   late FakeEngine engine;
   late ProviderContainer app;
 
-  ProviderContainer open() => ProviderContainer(
+  ProviderContainer open({Duration siteRest = const Duration(milliseconds: 300)}) => ProviderContainer(
     overrides: [
       workFolderProvider.overrideWithValue(dir),
       engineProvider.overrideWithValue(engine),
       saveFolderProvider.overrideWith((ref) => Directory(r'C:\Saved')),
-      sitePausesProvider.overrideWithValue(const [Duration(milliseconds: 300), Duration(milliseconds: 300)]),
+      sitePausesProvider.overrideWithValue([siteRest, siteRest]),
     ],
   );
 
@@ -163,6 +163,9 @@ void main() {
   }
 
   test('a robot check: the whole site rests, other sites go on, then it continues', () async {
+    // Long enough that a busy PC sees the rest before it is over.
+    app.dispose();
+    app = open(siteRest: const Duration(seconds: 2));
     list().add([job('a'), job('b'), job('v', site: 'https://vimeo.com/')]);
     await settle();
     engine.saveOf('a').fail(FailureKind.botCheck);

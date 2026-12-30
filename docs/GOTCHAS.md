@@ -54,7 +54,8 @@
 - GitHub gave one download only 23 KB/s on a line that could do 176: eight parts at once (`curl -r from-to`) were several times
   faster. Check the SHA-256 after joining.
 - Tests that wait a fixed few milliseconds fail on a busy PC: wait for the state itself (`becomes` in
-  `downloads_controller_test.dart`).
+  `downloads_controller_test.dart`), and give short states (a rest of 0.3 s) enough time to be seen.
+- `bash tool/verify.sh | tail && git push` pushes also when a check failed (the result is that of `tail`): `set -o pipefail` first.
 - Flutter leaves its own licence list out in tests: an empty list in a test picture is not a fault of the app.
 - Inno Setup's remover runs as `_unins.tmp` (that is the process name in PowerShell); with `/VERYSILENT` alone it still asks its
   question, with `/SUPPRESSMSGBOXES` it takes "No" (settings stay).
