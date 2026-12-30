@@ -22,3 +22,5 @@
 - On Windows yt-dlp finds `deno.exe` by itself when it is in the same folder; from elsewhere: `--js-runtimes deno:<path>`.
 - Claude Code cannot push `main` (deny rule in `.claude/settings.json`): Michael runs the very first push.
 - The first `flutter test` and Windows build are slow (several minutes in total); later ones are faster.
+- **Git Bash's `unzip` does not match `*` across folders** (`*ffmpeg.exe` misses `…/bin/ffmpeg.exe`): find the full name
+  with `unzip -Z1` first.

@@ -10,4 +10,5 @@
 - Phone logic moved to `lib/core/download/` unchanged, 64 tests pass; 2 new tests open the app (light and dark).
 - Packages: flutter_riverpod 3.5.0, go_router 18.2.1. Scripts: `tool/verify.sh`, `tool/fetch_tools.sh`.
 - Decisions P-4 to P-7. Checked on Michael's PC: release build, open, shrink, close.
-- Left: first push, app icon, single instance (section 7), ffmpeg check (see NEXT.md).
+- Tools fetched and checked: yt-dlp 2026.12.12, deno 2.9.10, ffmpeg/ffprobe 9.1 (30 Nov 2026 build).
+- Left: app icon, single instance (section 7).

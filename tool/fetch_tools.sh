@@ -21,22 +21,30 @@ FFMPEG_SHA="9eed0a1d7afe36f2ecb44c03104a545c62ef87cc017f7d862ea18bffe0204a14"
 
 # fetch <name> <url> <sha256> <file> <exe…> — nothing is replaced unless the download has the right SHA-256.
 fetch() {
-  local name="$1" url="$2" sha="$3" file="$DL/$4" stamp="$DL/$1.sha256" exe have=1
+  local name="$1" url="$2" sha="$3" file="$DL/$4" stamp="$DL/$1.sha256" exe inside have=1
   shift 4
   for exe in "$@"; do [ -s "$TOOLS/$exe" ] || have=0; done
   if [ $have -eq 1 ] && [ "$(cat "$stamp" 2>/dev/null)" = "$sha" ]; then
     echo "$name: already here"
     return 0
   fi
-  echo "$name: downloading…"
-  curl -fsSL --retry 3 --connect-timeout 30 -o "$file" "$url" || { echo "$name: DOWNLOAD FAILED"; return 1; }
+  # A complete download left by an earlier run is used again.
+  if ! echo "$sha *$file" | sha256sum -c --status - 2>/dev/null; then
+    echo "$name: downloading…"
+    curl -fsSL --retry 3 --connect-timeout 30 -o "$file" "$url" || { echo "$name: DOWNLOAD FAILED"; return 1; }
+  fi
   if ! echo "$sha *$file" | sha256sum -c --status -; then
     rm -f "$file"
     echo "$name: WRONG SHA-256 — file refused"
     return 1
   fi
   case "$file" in
-    *.zip) for exe in "$@"; do unzip -p "$file" "*$exe" >"$DL/$exe.new" && mv -f "$DL/$exe.new" "$TOOLS/$exe" || return 1; done
+    *.zip) for exe in "$@"; do
+             # The full name inside the zip: in Git Bash's unzip a * does not match across folders.
+             inside=$(unzip -Z1 "$file" | tr -d '\r' | grep -E "(^|/)${exe//./\\.}\$" | head -1)
+             [ -n "$inside" ] || { echo "$name: $exe is not in the zip"; return 1; }
+             unzip -p "$file" "$inside" >"$DL/$exe.new" && mv -f "$DL/$exe.new" "$TOOLS/$exe" || return 1
+           done
            rm -f "$file" ;;
     *) mv -f "$file" "$TOOLS/$1" || return 1 ;;
   esac
