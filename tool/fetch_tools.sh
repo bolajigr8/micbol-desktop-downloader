@@ -17,8 +17,9 @@ YTDLP_SHA="838224680e56894d2873fad6441c29a6f52641d96f7ecfd03dd3c799be53a9d7"
 DENO_URL="https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip"
 DENO_SHA="a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d"
 
-FFMPEG_URL="https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-gpl-9.1.zip"
-FFMPEG_SHA="9eed0a1d7afe36f2ecb44c03104a545c62ef87cc017f7d862ea18bffe0204a14"
+# "shared": ffmpeg and ffprobe use the same .dll files, so together they are less than half the size.
+FFMPEG_URL="https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-gpl-shared-9.1.zip"
+FFMPEG_SHA="65b78c3dd8e2885e1ac98f8ff39ae04fde4d88e9373fe30f24b87a4644ff3df4"
 
 # fetch <name> <url> <sha256> <file> <exe…> — nothing is replaced unless the download has the right SHA-256.
 fetch() {
@@ -53,6 +54,14 @@ fetch() {
              [ -n "$inside" ] || { echo "$name: $exe is not in the zip"; return 1; }
              unzip -p "$file" "$inside" >"$DL/$exe.new" && mv -f "$DL/$exe.new" "$TOOLS/$exe" || return 1
            done
+           # The .dll files ffmpeg needs (older ones go away first).
+           if [ "$name" = ffmpeg ]; then
+             rm -rf "$DL/dll.new" && mkdir "$DL/dll.new" || return 1
+             unzip -Z1 "$file" | tr -d '\r' | grep -E '/bin/[^/]+\.dll$' >"$DL/dll.txt" || { echo "ffmpeg: no .dll files in the zip"; return 1; }
+             while read -r inside; do unzip -qj "$file" "$inside" -d "$DL/dll.new" </dev/null || return 1; done <"$DL/dll.txt"
+             rm -f "$TOOLS"/*.dll && mv "$DL/dll.new"/*.dll "$TOOLS/" || return 1
+             rm -rf "$DL/dll.new" "$DL/dll.txt"
+           fi
            rm -f "$file" ;;
     *) echo "$name: unknown file type"; return 1 ;;
   esac

@@ -8,7 +8,7 @@ import '../../core/tools/ytdlp_update.dart';
 import '../settings/settings.dart';
 
 /// The same as in pubspec.yaml (a test compares them).
-const String appVersion = '0.1.0';
+const String appVersion = '1.0.0';
 
 /// Set in main; null (in tests) = no updates.
 final updaterProvider = Provider<YtDlpUpdater?>((ref) => null);

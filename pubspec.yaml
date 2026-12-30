@@ -2,7 +2,7 @@ name: micbol_downloader
 description: "Saves videos and sound from public links to your PC."
 publish_to: 'none'
 
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.13.5
@@ -30,3 +30,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon.png
+    - LICENSE
+    - LICENSES/
