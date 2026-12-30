@@ -51,3 +51,10 @@
   keeps a place in the list busy.
 - **Explorer needs quotes around every path**: `Process.start` leaves them out when there is no space, and then a comma cuts the
   name (`C:\Videos\a,b.mp4`: Play did nothing, Open folder went to the wrong place). `open_with_windows.dart` adds them itself.
+- GitHub gave one download only 23 KB/s on a line that could do 176: eight parts at once (`curl -r from-to`) were several times
+  faster. Check the SHA-256 after joining.
+- Tests that wait a fixed few milliseconds fail on a busy PC: wait for the state itself (`becomes` in
+  `downloads_controller_test.dart`).
+- Flutter leaves its own licence list out in tests: an empty list in a test picture is not a fault of the app.
+- Inno Setup's remover runs as `_unins.tmp` (that is the process name in PowerShell); with `/VERYSILENT` alone it still asks its
+  question, with `/SUPPRESSMSGBOXES` it takes "No" (settings stay).

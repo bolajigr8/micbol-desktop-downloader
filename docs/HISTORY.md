@@ -31,3 +31,10 @@
 - Packages: shared_preferences 2.5.6, file_selector 1.1.0 (BSD-3, Flutter team). Decisions P-11, P-12.
 - Fixed: `lib/core/tools/` was missing from the repo since D1.
 - Left: see "Not tested" in the session file; app icon.
+
+## 2026-12-30 — D4: installer, licences, About (release not published yet)
+- Icon (`tool/make_icon.ps1`), About with all licences, `LICENSE` + `LICENSES/`, version 1.0.0.
+- `tool/build_installer.sh` + `installer/micbol-downloader.iss`: Setup 116 MB, portable zip 158 MB, SHA256SUMS.txt.
+- ffmpeg "shared" build: same files made, same speed, tools folder 467 -> 324 MB.
+- Fixed: Play / Open folder with a comma in a path without spaces. 142 tests. Decision P-13. No new packages in the app.
+- Left: clean PC test, release on GitHub, "For PC" on the Plus page (`docs/for-pc-section.md`).

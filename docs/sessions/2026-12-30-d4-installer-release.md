@@ -39,3 +39,20 @@ New tool on this PC only: Inno Setup 6.7.3 (free, via winget). No new packages i
 - Choosing a folder in the real Windows window: `integration_test/choose_folder_test.dart` + `tool/choose_folder.ps1`.
 - Still not tested: Wi-Fi really off, a USB stick taken out, 4K to the end, a clean PC (this one has developer tools; Windows Sandbox
   is not turned on and needs admin rights).
+
+## Built (Michael approved the plan and the icon, 2026-12-30)
+Points 1-7. Inno Setup 6.7.3 installed for this user only.
+
+## Checked on Michael's PC
+- Installer: installs without admin (22 s), Start menu, one entry in Apps, starts, uses its own Microsoft files; refuses while the app is
+  open; installing over it removes old parts; removing: saved videos stay; settings stay with "No" and go with "Yes".
+- Portable zip starts from a folder with spaces (made before the ffmpeg change). Defender: no threats in either file.
+- ffmpeg old against new: join, MP3 and exact cut give the same bytes at the same speed. Real part (10 s) and MP3 saved with it.
+- 142 tests, analyze, Windows build. About and licences seen in the real window.
+
+## Not tested
+- A clean Windows; Windows 10; the blue SmartScreen warning; the installer's pages by hand (only silent installs).
+- "Get it" (no release yet).
+
+## Left of the plan
+- Point 9: the draft release waits for the clean PC test, so 270 MB is uploaded only once.

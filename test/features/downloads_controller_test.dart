@@ -154,6 +154,14 @@ void main() {
     expect(jobs().first.note, contains('started again'));
   });
 
+  /// Waits until a row has [wanted]; a busy PC may need longer than usual.
+  Future<void> becomes(String title, JobStatus wanted) async {
+    for (var i = 0; i < 500 && status()[title] != wanted; i++) {
+      await settle(10);
+    }
+    expect(status()[title], wanted);
+  }
+
   test('a robot check: the whole site rests, other sites go on, then it continues', () async {
     list().add([job('a'), job('b'), job('v', site: 'https://vimeo.com/')]);
     await settle();
@@ -162,10 +170,8 @@ void main() {
     expect(status(), {'a': JobStatus.waitingSite, 'b': JobStatus.running, 'v': JobStatus.running});
     list().add([job('c')]);
     engine.saveOf('v').finish();
-    await settle();
-    expect(status()['c'], JobStatus.waitingSite);
-    await settle(400);
-    expect(status()['a'], JobStatus.running);
+    await becomes('c', JobStatus.waitingSite);
+    await becomes('a', JobStatus.running);
   });
 
   test('a final problem fails only that row, and Try again works', () async {
