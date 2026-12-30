@@ -58,3 +58,7 @@ Points 1-7. Inno Setup 6.7.3 installed for this user only.
 
 ## Left of the plan
 - Point 9: the draft release waits for the clean PC test, so 270 MB is uploaded only once.
+
+## Where we stopped (2026-12-30)
+- Michael merged D4 (PR #6). No test results from Michael yet; no draft release made.
+- Michael asked about an AI notetaker for meetings: moved to its own folder `micbol-ai-notetaker`; nothing changed here for it.

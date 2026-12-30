@@ -18,6 +18,7 @@ import '../../core/tools/open_with_windows.dart';
 import '../downloads/downloads_controller.dart';
 import '../downloads/downloads_list.dart';
 import '../downloads/words.dart';
+import '../settings/save_folder.dart';
 import '../updates/updates.dart';
 import 'link_controller.dart';
 import 'more_choices.dart';
@@ -96,7 +97,9 @@ class _PasteScreenState extends ConsumerState<PasteScreen> {
       );
       if (sure != true || !mounted) return;
     }
-    _controller.download();
+    final folder = await askSaveFolder(ref);
+    if (folder == null || !mounted) return;
+    _controller.download(saveIn: folder);
     _text.clear();
   }
 
@@ -171,12 +174,12 @@ class _PasteScreenState extends ConsumerState<PasteScreen> {
           : CustomScrollView(
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
                   sliver: SliverToBoxAdapter(child: centred(top)),
                 ),
                 if (jobs.isNotEmpty) ...[
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
                     sliver: SliverToBoxAdapter(
                       child: centred(const Align(alignment: Alignment.centerLeft, child: DownloadsHeader())),
                     ),

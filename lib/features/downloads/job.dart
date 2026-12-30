@@ -29,6 +29,7 @@ class DownloadJob {
     required this.wish,
     required this.added,
     this.thumbnail,
+    this.saveIn,
     this.folder,
     this.number,
     this.formats,
@@ -46,6 +47,9 @@ class DownloadJob {
   final Wish wish;
   final DateTime added;
   final String? thumbnail;
+
+  /// The folder chosen for this download; null = the one in Settings.
+  final String? saveIn;
 
   /// A playlist's own folder, and the number put before the name ("01").
   final String? folder;
@@ -84,6 +88,7 @@ class DownloadJob {
     wish: wish,
     added: added,
     thumbnail: thumbnail ?? this.thumbnail,
+    saveIn: saveIn,
     folder: folder,
     number: number,
     formats: formats ?? this.formats,
@@ -102,6 +107,7 @@ class DownloadJob {
     'wish': wish.toJson(),
     'added': added.toIso8601String(),
     'thumbnail': thumbnail,
+    'saveIn': saveIn,
     'folder': folder,
     'number': number,
     'formats': formats,
@@ -120,6 +126,7 @@ class DownloadJob {
       wish: Wish.fromJson((j['wish']! as Map).cast()),
       added: DateTime.parse('${j['added']}'),
       thumbnail: j['thumbnail'] as String?,
+      saveIn: j['saveIn'] as String?,
       folder: j['folder'] as String?,
       number: j['number'] as String?,
       formats: j['formats'] as String?,

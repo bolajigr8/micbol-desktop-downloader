@@ -17,8 +17,8 @@ import 'package:micbol_downloader/features/downloads/downloads_controller.dart';
 import 'package:micbol_downloader/features/downloads/job.dart';
 import 'package:micbol_downloader/features/history/history.dart';
 import 'package:micbol_downloader/features/history/history_screen.dart';
+import 'package:micbol_downloader/features/settings/save_folder.dart';
 import 'package:micbol_downloader/features/settings/settings.dart';
-import 'package:micbol_downloader/features/settings/settings_screen.dart';
 import 'package:micbol_downloader/features/updates/updates.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

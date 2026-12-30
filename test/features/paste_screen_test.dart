@@ -10,6 +10,8 @@ import 'package:micbol_downloader/core/download/media_info.dart';
 import 'package:micbol_downloader/core/download/progress.dart';
 import 'package:micbol_downloader/features/downloads/downloads_controller.dart';
 import 'package:micbol_downloader/features/downloads/job.dart';
+import 'package:micbol_downloader/features/settings/save_folder.dart';
+import 'package:micbol_downloader/features/settings/settings.dart';
 
 import 'fake_engine.dart';
 
@@ -65,8 +67,14 @@ void main() {
   late FakeEngine engine;
   var listLength = 3;
 
+  /// The answer of the "choose a folder" window, and where it was opened.
+  late String? Function(String? now) chooses;
+  final openedAt = <String?>[];
+
   Future<void> open(WidgetTester tester) async {
     engine = FakeEngine((_, {required wholeList}) => wholeList ? playlist(listLength) : info);
+    openedAt.clear();
+    chooses = (now) => now;
     tester.view.physicalSize = const Size(700, 520); // the smallest window
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -75,7 +83,13 @@ void main() {
         overrides: [
           engineProvider.overrideWithValue(engine),
           jobStoreProvider.overrideWithValue(NoStore()),
-          saveFolderProvider.overrideWith((ref) => Directory(r'C:\Saved')),
+          saveFolderProvider.overrideWith(
+            (ref) => Directory(ref.watch(settingsProvider.select((s) => s.folder)) ?? r'C:\Saved'),
+          ),
+          chooseFolderProvider.overrideWithValue((now) async {
+            openedAt.add(now);
+            return chooses(now);
+          }),
         ],
         child: const DownloaderApp(),
       ),
@@ -138,6 +152,46 @@ void main() {
     expect(find.text('720p  ·  Saved'), findsOneWidget);
     expect(find.byTooltip('Play'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every download asks where to save, starting at the last folder; closing the window saves nothing', (
+    tester,
+  ) async {
+    await open(tester);
+    await paste(tester, link);
+    chooses = (_) => null;
+    await tapOn(tester, find.text('Download 1080p'));
+    expect(engine.saves, isEmpty);
+    expect(find.text('Download 1080p'), findsOneWidget); // still there to try again
+    chooses = (_) => r'D:\Films';
+    await tapOn(tester, find.text('Download 1080p'));
+    chooses = (_) => r'E:\Music';
+    await paste(tester, 'https://youtu.be/other');
+    await tapOn(tester, find.text('Download 1080p'));
+    expect(openedAt, [r'C:\Saved', r'C:\Saved', r'D:\Films']);
+    expect(engine.saves.map((s) => s.folder.path), [r'D:\Films', r'E:\Music']);
+
+    // Switched off: straight to the last folder. A waiting download keeps its own.
+    final app = ProviderScope.containerOf(tester.element(find.byType(TextField).first));
+    app.read(settingsProvider.notifier).change((s) => s.copyWith(askFolder: false));
+    await paste(tester, 'https://youtu.be/third');
+    await tapOn(tester, find.text('Download 1080p'));
+    expect(openedAt, hasLength(3));
+    app.read(settingsProvider.notifier).change((s) => s.copyWith(folder: () => r'F:\Later'));
+    engine.saves.first.finish();
+    await frames(tester);
+    expect(engine.saves.last.folder.path, r'E:\Music');
+    final kept = DownloadJob.fromJson(app.read(downloadsProvider).last.toJson())!;
+    expect(kept.saveIn, r'E:\Music');
+  });
+
+  testWidgets('there is room under the Download button', (tester) async {
+    await open(tester);
+    await paste(tester, link);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+    await frames(tester);
+    final button = find.ancestor(of: find.text('Download 1080p'), matching: find.byType(FilledButton));
+    expect(520 - tester.getBottomLeft(button).dy, greaterThanOrEqualTo(24));
   });
 
   testWidgets('Plays everywhere takes H.264 and keeps the chosen size', (tester) async {

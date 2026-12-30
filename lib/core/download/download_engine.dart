@@ -14,6 +14,7 @@ import 'download_choice.dart';
 import 'failure.dart';
 import 'file_names.dart';
 import 'media_info.dart';
+import 'pieces.dart';
 import 'progress.dart';
 import 'save_options.dart';
 import 'sites.dart';
@@ -218,6 +219,10 @@ class DownloadEngine {
     final link = reading.link;
     var attempt = const Attempt();
     var useReading = reading.fresh && await reading.infoFile.exists();
+    // A part of a video is fetched by ffmpeg, which goes straight to the right place.
+    final whole = !option.choice.isPart && !await startedInOneGo(work);
+    var pieces = useReading && whole ? await _inPieces(reading.infoFile, work) : null;
+    var readAgainAt = -1;
     var mostBytes = 0;
     var stuck = 0;
     try {
@@ -225,13 +230,14 @@ class DownloadEngine {
         final reader = ProgressReader(expectedBytes: option.downloadBytes, partSeconds: option.partSeconds);
         final watch = _LineWatch(() => _online(link), onWaiting, cancel);
         final RunResult result;
+        if (pieces != null) await tidyPieces(work, pieces.sizes);
         try {
           result = await _run(
             [
               ...progressArgs,
               '-P',
               'home:${work.path}',
-              if (useReading) ...['--load-info-json', reading.infoFile.path],
+              if (useReading) ...['--load-info-json', (pieces?.file ?? reading.infoFile).path],
               ...downloadArgs(
                 link,
                 option.choice,
@@ -240,7 +246,7 @@ class DownloadEngine {
                 // The format is in the name: another file can never be glued to the unfinished one.
                 extra: [
                   '-o',
-                  '%(id).60B-%(format_id).40B.%(ext)s',
+                  '%(id).60B-%(format_id).40B${pieces == null ? '' : pieceMark}.%(ext)s',
                   if (option.mp4) ...['--merge-output-format', 'mp4'],
                 ],
               ),
@@ -301,6 +307,19 @@ class DownloadEngine {
           FailureKind.mergeFailed,
           FailureKind.storageFull,
         }.contains(kind);
+        if (pieces != null && !kind.isFinal && !extras && mostBytes > readAgainAt) {
+          // The addresses stopped working (they are made for one internet address and some hours): new ones, and the
+          // same pieces go on. Asked again only when something came in since the last time.
+          readAgainAt = mostBytes;
+          final again = await _readAgain(link, cancel);
+          final next = again == null ? null : await _inPieces(again.infoFile, work);
+          if (again != null) await forget(again);
+          if (next != null) {
+            pieces = next;
+            continue;
+          }
+        }
+        if (!extras) pieces = null;
         if (useReading && !kind.isFinal && !extras) {
           useReading = false; // the saved addresses may be old: read the link again first
           continue;
@@ -314,6 +333,22 @@ class DownloadEngine {
       // Only Cancel deletes the unfinished part; after a failure or a pause it goes on from there.
       if (e.kind == FailureKind.cancelled && !cancel.keep) await _delete(work);
       rethrow;
+    }
+  }
+
+  Future<({File file, Set<int> sizes})?> _inPieces(File answer, Directory work) async {
+    final target = File(p.join(work.path, 'pieces.json'));
+    final sizes = await _writePieces(answer.path, target.path);
+    return sizes == null ? null : (file: target, sizes: sizes);
+  }
+
+  /// Null when it didn't work: the usual next steps follow.
+  Future<Reading?> _readAgain(FoundLink link, CancelToken cancel) async {
+    try {
+      return await read(link, cancel: cancel);
+    } on DownloadFailure catch (e) {
+      if (e.kind == FailureKind.cancelled) rethrow;
+      return null;
     }
   }
 
@@ -378,3 +413,9 @@ class DownloadEngine {
 
 /// Outside the class, so only the text goes to the other isolate.
 Future<MediaInfo?> _parse(String out) => Isolate.run(() => MediaInfo.tryParse(out));
+
+Future<Set<int>?> _writePieces(String from, String to) => Isolate.run(() async {
+  final cut = inPieces(await File(from).readAsString());
+  if (cut != null) await File(to).writeAsString(cut.json);
+  return cut?.sizes;
+});

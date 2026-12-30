@@ -1,0 +1,20 @@
+# 2026-12-31 - folder question, padding, faster downloads
+
+Michael uses 1.0.0 and asked: choose the folder at every download and remember it; room under the bottom Download button; faster.
+
+## Changed
+- `features/settings/save_folder.dart`: asks at Download and at "Download again"; closing the window downloads nothing; the answer is the
+  start for the next time. Switch in Settings. Each row keeps its own folder (`saveIn`), also after closing the app.
+- Main page: 24 px under the button.
+- `core/download/pieces.dart`: YouTube files over 2 MB in pieces, four at once. Refused addresses: read again, the same pieces go on.
+  Downloads started by an older app go on in one go.
+
+## Measured (Michael's line, two of their downloads running, 3 alternating rounds, KB/s)
+| now | 4 pieces | 8 pieces |
+|---|---|---|
+| 146, 324, 415 (295) | 772, 338, 763 (624) | 414, 303, 992 (570) |
+
+The Wi-Fi was strong (94%), but 2 of 8 pings were lost.
+
+## Tested
+- 151 tests, analyze. Real 1080p video, paused and continued: the picture is byte for byte the same as a normal download, and decodes.

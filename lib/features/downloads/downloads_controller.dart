@@ -51,6 +51,7 @@ class NewJob {
     required this.title,
     required this.wish,
     this.thumbnail,
+    this.saveIn,
     this.folder,
     this.number,
     this.reading,
@@ -60,6 +61,9 @@ class NewJob {
   final String title;
   final Wish wish;
   final String? thumbnail;
+
+  /// The folder chosen for it; null = the one in Settings.
+  final String? saveIn;
   final String? folder;
   final String? number;
 
@@ -119,6 +123,7 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
           wish: item.wish,
           added: now,
           thumbnail: item.thumbnail,
+          saveIn: item.saveIn,
           folder: item.folder,
           number: item.number,
         ),
@@ -237,7 +242,7 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
         note: startsAgain ? 'The site changed the file, so it started again.' : null,
       ),
     );
-    final base = await ref.read(saveFolderProvider.future);
+    final base = job.saveIn == null ? await ref.read(saveFolderProvider.future) : Directory(job.saveIn!);
     final folder = job.folder == null ? base : Directory(p.join(base.path, cleanFileName(job.folder!)));
     final saved = await _engine.download(
       reading,

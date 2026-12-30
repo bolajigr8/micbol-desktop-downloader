@@ -282,7 +282,7 @@ class LinkController extends Notifier<LinkState> {
   }
 
   /// Puts the choice in the download list; the screen is ready for the next link.
-  void download() {
+  void download({String? saveIn}) {
     final reading = _reading;
     final option = state.option;
     final info = state.info;
@@ -306,13 +306,23 @@ class LinkController extends Notifier<LinkState> {
             link: readLink(e.url!)!,
             title: e.title.isEmpty ? 'Video $i' : e.title,
             wish: wish,
+            saveIn: saveIn,
             folder: info.title,
             number: '$i'.padLeft(digits, '0'),
           ),
         );
       }
     } else {
-      jobs.add(NewJob(link: reading.link, title: info.title, wish: wish, thumbnail: info.thumbnail, reading: reading));
+      jobs.add(
+        NewJob(
+          link: reading.link,
+          title: info.title,
+          wish: wish,
+          saveIn: saveIn,
+          thumbnail: info.thumbnail,
+          reading: reading,
+        ),
+      );
     }
     // The answer of a single video now belongs to its row.
     _reset(LinkState(playsEverywhere: state.playsEverywhere), forget: state.isList);

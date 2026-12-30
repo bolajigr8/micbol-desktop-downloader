@@ -10,7 +10,7 @@ function Find($from, $prop, $value) { $from.FindFirst($all, (New-Object Windows.
 $end = (Get-Date).AddSeconds($Seconds)
 while ((Get-Date) -lt $end) {
   Start-Sleep -Milliseconds 500
-  foreach ($app in Get-Process micbol_downloader -ErrorAction SilentlyContinue) {
+  foreach ($app in Get-Process micbol_downloader -ErrorAction SilentlyContinue | Where-Object Path -like '*\build\*') {
     if ($app.MainWindowHandle -eq 0) { continue }
     $button = Find ($A::FromHandle($app.MainWindowHandle)) $A::NameProperty 'Save here'
     if (-not $button) { continue }
