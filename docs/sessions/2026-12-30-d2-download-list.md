@@ -23,6 +23,15 @@ Michael: write the dropped-line bug into MICBOL Player's docs; go on to the next
 5. Subtitles: off as standard; one language; written ones first, automatic ones marked. Put inside the MP4. A problem with
    subtitles never stops the video.
 6. Retry ladder per row (already in the engine).
-7. Tests, then real checks: playlist of 3, part, subtitles, cancel one of two, line drop; one link each from Facebook,
+7. **Goes on after the internet comes back** (Michael asked, 2026-12-30). Today: a few tries over about a minute, then
+   "failed"; Try again goes on from the saved part; closing the app deletes the part. New:
+   - No internet: the row says "Waiting for internet" (never "failed"), keeps its part, checks again every few seconds
+     by looking up the video's own site (no other server), and goes on by itself. No limit on the waiting.
+   - Pause / Continue per row keeps the part; only Cancel deletes it.
+   - Closing the app, a crash or a power cut: the unfinished rows are saved in the app's folder and shown as paused at the
+     next start, with "Continue all". Kept 7 days. If the site's address is too old, the link is read again and the same
+     file goes on; if the site no longer has that file, it starts again and says so.
+   - Saving a part of a video, and joining / converting, can't go on halfway: those steps start again.
+8. Tests, then real checks: playlist of 3, part, subtitles, cancel one of two, internet off for minutes, close and reopen; one link each from Facebook,
    TikTok, Instagram, X, Vimeo.
-No new packages. The list is kept only while the app is open; keeping history is D3.
+No new packages. Finished downloads leave the list when the app closes; history is D3.

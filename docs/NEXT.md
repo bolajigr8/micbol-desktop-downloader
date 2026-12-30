@@ -4,6 +4,7 @@
 
 ## Where we stand
 - D1 is pushed (`feat/d1-first-download`) but not merged: Michael tests it first.
+- D2 must go on by itself when the internet comes back, and after closing the app (Michael, 2026-12-30).
 - D2 plan and what was tried: `docs/sessions/2026-12-30-d2-download-list.md`.
 
 ## Next 3 steps
