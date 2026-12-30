@@ -62,3 +62,6 @@
 - Flutter leaves its own licence list out in tests: an empty list in a test picture is not a fault of the app.
 - Inno Setup's remover runs as `_unins.tmp` (that is the process name in PowerShell); with `/VERYSILENT` alone it still asks its
   question, with `/SUPPRESSMSGBOXES` it takes "No" (settings stay).
+- yt-dlp's `--concurrent-fragments` does nothing for normal YouTube files (`https`, one connection). `pieces.dart` rewrites its answer into
+  2 MB pieces. Such a file must never share a name with one that came in one go: yt-dlp would add pieces to the old bytes (hence `-2m`).
+- On a noisy line compare speeds in alternating rounds, with the real yt-dlp; single runs swing 3x here.

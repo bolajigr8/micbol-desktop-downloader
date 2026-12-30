@@ -1,4 +1,3 @@
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,13 +7,8 @@ import '../../app/theme/app_spacing.dart';
 import '../../core/download/languages.dart';
 import '../downloads/downloads_controller.dart';
 import '../updates/updates.dart';
+import 'save_folder.dart';
 import 'settings.dart';
-
-/// Windows' own "choose a folder" window.
-final chooseFolderProvider = Provider<Future<String?> Function(String? now)>(
-  (ref) =>
-      (now) => getDirectoryPath(initialDirectory: now, confirmButtonText: 'Save here'),
-);
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -56,6 +50,12 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Ask where to save each time'),
+                      subtitle: const Text('It starts at the folder you chose last.'),
+                      value: settings.askFolder,
+                      onChanged: (v) => change((s) => s.copyWith(askFolder: v)),
                     ),
                     _Pick<int>('Downloads at the same time', settings.atOnce, const {
                       1: '1',

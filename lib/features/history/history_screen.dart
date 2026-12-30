@@ -9,6 +9,7 @@ import '../../app/theme/app_spacing.dart';
 import '../../core/download/media_info.dart';
 import '../../core/tools/open_with_windows.dart';
 import '../downloads/downloads_controller.dart';
+import '../settings/save_folder.dart';
 import '../settings/settings.dart';
 import 'history.dart';
 
@@ -37,9 +38,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     if (sure == true) ref.read(historyProvider.notifier).clear();
   }
 
-  void _again(HistoryEntry e) {
+  Future<void> _again(HistoryEntry e) async {
+    final saveIn = await askSaveFolder(ref);
+    if (saveIn == null || !mounted) return;
     ref.read(downloadsProvider.notifier).add([
-      NewJob(link: e.link, title: e.title, wish: e.wish, folder: e.folder, number: e.number),
+      NewJob(link: e.link, title: e.title, wish: e.wish, saveIn: saveIn, folder: e.folder, number: e.number),
     ]);
     context.pop(); // to the download list
   }

@@ -12,6 +12,9 @@ import 'package:path/path.dart' as p;
 const answer =
     '{"title": "My: video", "duration": 60, "formats": [{"format_id": "18", "height": 360, "vcodec": "avc1", '
     '"acodec": "mp4a", "protocol": "https", "filesize": 1000}]}';
+const bigAnswer =
+    '{"title": "Big", "duration": 60, "formats": [{"format_id": "18", "height": 360, "vcodec": "avc1", '
+    '"acodec": "mp4a", "protocol": "https", "filesize": 9000000, "url": "https://r1.googlevideo.com/v?a=1"}]}';
 const refused = 'ERROR: [youtube] a: Sign in to confirm you’re not a bot';
 const dropped = 'ERROR: unable to download video data: timed out';
 
@@ -19,6 +22,7 @@ const dropped = 'ERROR: unable to download video data: timed out';
 class FakeRunner implements ToolsRunner {
   final List<String> plan = [];
   final List<List<String>> runs = [];
+  String says = answer;
 
   /// Runs that stop by themselves only when told to (a pause).
   bool hang = false;
@@ -33,7 +37,7 @@ class FakeRunner implements ToolsRunner {
       return const RunResult(1, '', '');
     }
     if (plan.isNotEmpty) return RunResult(1, '', plan.removeAt(0));
-    if (onLine == null) return const RunResult(0, answer, '');
+    if (onLine == null) return RunResult(0, says, '');
     final folder = args[args.indexOf('-P') + 1].substring('home:'.length);
     final file = await File(p.join(folder, 'x [a].mp4')).writeAsString('video');
     onLine('MBPROGRESS|18|downloading|500|1000|NA|100');
@@ -138,6 +142,31 @@ void main() {
       classifyFailure('failed', 'ERROR: unable to download video data: HTTP Error 403: Forbidden'),
       FailureKind.forbidden,
     );
+  });
+
+  test('a big YouTube file comes in pieces; refused addresses are read again and the same file goes on', () async {
+    runner.says = bigAnswer;
+    final reading = await engine.read(link, cancel: CancelToken());
+    runner.plan.add('ERROR: unable to download video data: HTTP Error 403: Forbidden');
+    await save(reading);
+    String name(List<String> run) => run.lastWhere((a) => a.startsWith('%(id)'));
+    expect(runner.runs, hasLength(4)); // read, refused, read again, saved
+    expect(runner.runs[1].join(' '), contains('pieces.json'));
+    expect(runner.runs[2], contains('-J'));
+    expect(runner.runs[3].join(' '), contains('pieces.json'));
+    expect(name(runner.runs[1]), contains('-2m.'));
+    expect(name(runner.runs[3]), name(runner.runs[1]));
+    await engine.forget(reading);
+    expect(leftovers(), isEmpty);
+  });
+
+  test('refused again with nothing new: the usual way, in one go', () async {
+    runner.says = bigAnswer;
+    final reading = await engine.read(link, cancel: CancelToken());
+    const no = 'ERROR: unable to download video data: HTTP Error 403: Forbidden';
+    runner.plan.addAll([no, refused, refused, refused, refused, refused, refused, refused]);
+    expect((await save(reading)).existsSync(), isTrue);
+    expect(runner.runs.last.join(' '), isNot(contains('pieces.json')));
   });
 
   test('Cancel removes the unfinished download', () async {

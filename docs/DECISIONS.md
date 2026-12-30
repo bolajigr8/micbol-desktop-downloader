@@ -15,3 +15,5 @@
 | 2026-12-30 | **P-11** The app updates yt-dlp by itself (official `yt-dlp_win.zip`, SHA-256 checked, started once before use, goes back when it doesn't work), daily and when a site changed; can be switched off | Michael (approved D3 plan) |
 | 2026-12-30 | **P-12** History is a small file (newest 1,000), not drift + sqlite3 (changes P-1) | Michael (approved D3 plan) |
 | 2026-12-30 | **P-13** First release = 1.0.0: per-user installer (Inno Setup) + portable zip; icon = orange tile with a dark down arrow; the ffmpeg "shared" build; app updates open the release page (no installing from inside the app yet) | Michael (approved D4 plan) |
+| 2026-12-31 | **P-14** Every download asks where to save (Windows' folder window), starting at the folder chosen last; can be switched off in Settings. A download keeps the folder it was given | Michael |
+| 2026-12-31 | **P-15** Big YouTube files come in 2 MB pieces, four at once (`pieces.dart`); eight was not better and asks more of the site | Claude, for P-8 (measured) |

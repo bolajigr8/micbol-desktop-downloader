@@ -38,6 +38,7 @@ enum UsualChoice {
 class AppSettings {
   const AppSettings({
     this.folder,
+    this.askFolder = true,
     this.usual = UsualChoice.recommended,
     this.playsEverywhere = false,
     this.subtitles,
@@ -50,6 +51,7 @@ class AppSettings {
   /// Anything missing or strange becomes the normal value.
   factory AppSettings.fromJson(Map<String, Object?> j) => AppSettings(
     folder: j['folder'] is String ? j['folder']! as String : null,
+    askFolder: j['askFolder'] != false,
     usual: UsualChoice.values.asNameMap()[j['usual']] ?? UsualChoice.recommended,
     playsEverywhere: j['everywhere'] == true,
     subtitles: j['subtitles'] is String ? j['subtitles']! as String : null,
@@ -61,6 +63,9 @@ class AppSettings {
 
   /// Null = "MICBOL Downloader" in the Downloads folder.
   final String? folder;
+
+  /// Ask where to save at every download; [folder] is then the one chosen last.
+  final bool askFolder;
   final UsualChoice usual;
   final bool playsEverywhere;
 
@@ -77,6 +82,7 @@ class AppSettings {
 
   AppSettings copyWith({
     String? Function()? folder,
+    bool? askFolder,
     UsualChoice? usual,
     bool? playsEverywhere,
     String? Function()? subtitles,
@@ -86,6 +92,7 @@ class AppSettings {
     bool? updates,
   }) => AppSettings(
     folder: folder == null ? this.folder : folder(),
+    askFolder: askFolder ?? this.askFolder,
     usual: usual ?? this.usual,
     playsEverywhere: playsEverywhere ?? this.playsEverywhere,
     subtitles: subtitles == null ? this.subtitles : subtitles(),
@@ -97,6 +104,7 @@ class AppSettings {
 
   Map<String, Object?> toJson() => {
     'folder': folder,
+    'askFolder': askFolder,
     'usual': usual.name,
     'everywhere': playsEverywhere,
     'subtitles': subtitles,
