@@ -71,6 +71,10 @@ String _family(FormatInfo f) {
   return 'other';
 }
 
+/// AAC, or an unnamed sound that already comes in an MP4.
+bool _fitsMp4(FormatInfo? sound) =>
+    sound != null && (sound.isAac || (sound.acodec.isEmpty && (sound.ext == 'mp4' || sound.ext == 'm4a')));
+
 bool _direct(FormatInfo f) => f.protocol.startsWith('http');
 
 /// The sound to join or save: the video's own language, not the "stable volume" copy, AAC, stereo, then best.
@@ -140,7 +144,7 @@ List<SaveOption> saveOptions(MediaInfo info, {required bool playsEverywhere}) {
         formats: _ids([pick, if (!pick.hasAudio && sound != null) sound]),
         fileBytes: total(pick),
         downloadBytes: total(pick),
-        mp4: !pick.hasAudio && _family(pick) != 'other' && (sound?.isAac ?? false),
+        mp4: !pick.hasAudio && _family(pick) != 'other' && _fitsMp4(sound),
       ),
     );
   }

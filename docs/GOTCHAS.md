@@ -65,3 +65,7 @@
 - yt-dlp's `--concurrent-fragments` does nothing for normal YouTube files (`https`, one connection). `pieces.dart` rewrites its answer into
   2 MB pieces. Such a file must never share a name with one that came in one go: yt-dlp would add pieces to the old bytes (hence `-2m`).
 - On a noisy line compare speeds in alternating rounds, with the real yt-dlp; single runs swing 3x here.
+- A file with no codec named (`vcodec: null`) is not sound: TED's ready-made video was joined as the sound, and the result was silent. After
+  a real download always check that the file has picture AND sound.
+- YouTube can refuse only the subtitles (429, "your computer or network may be sending automated queries") while the video works. It goes by
+  internet address; yt-dlp has no fix (issues 13831, 7123). Automatically translated ones are refused most.

@@ -268,7 +268,11 @@ class DownloadsController extends Notifier<List<DownloadJob>> {
       (j) => j.copyWith(
         status: JobStatus.done,
         file: saved.file,
-        note: noSubtitles ? 'Saved, but the subtitles were not available.' : null,
+        note: !noSubtitles
+            ? null
+            : saved.withoutSubtitles
+            ? 'Saved without subtitles: the site refused them for now. Try again later from History.'
+            : 'Saved, but the subtitles were not available.',
       ),
     );
     // Not waited for: the next download starts at once.
