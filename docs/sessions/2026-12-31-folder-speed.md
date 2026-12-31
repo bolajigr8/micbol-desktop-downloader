@@ -24,3 +24,9 @@ The Wi-Fi was strong (94%), but 2 of 8 pings were lost.
 - TED: written subtitles are inside the file and right. That showed another fault: no sound on TED videos. Fixed, with a test.
 - The row now says when a site refused the subtitles, and that History can try again.
 - To check again on another day: YouTube subtitles, written and automatic.
+
+## Where we stopped
+- Ready installer in `../apps/MICBOL Downloader/`; `tool/build_installer.sh` puts it there (CLAUDE.md rule 11).
+- Not tried by Claude: the folder question in the real window and installing the newest file (Michael's app was open).
+- Cleaned up 4.6 GB: Claude's test files, `build/`, `.dart_tool/flutter_build`, `windows/flutter/ephemeral`.
+- Told Michael: one or two friends may try it; wide sharing after a test on another PC.
