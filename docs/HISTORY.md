@@ -38,3 +38,7 @@
 - ffmpeg "shared" build: same files made, same speed, tools folder 467 -> 324 MB.
 - Fixed: Play / Open folder with a comma in a path without spaces. 143 tests. Decision P-13. No new packages in the app.
 - Left: clean PC test, release on GitHub, "For PC" on the Plus page (`docs/for-pc-section.md`).
+
+## 2026-12-31 - after D4, from Michael's own use
+- Folder question at every download (P-14), YouTube in pieces (P-15), room under the button, ready installer in the apps folder.
+- Fixed: TED videos had no sound. Known: YouTube can refuse only the subtitles. 143 -> 152 tests. No new packages.
