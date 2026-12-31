@@ -18,3 +18,9 @@ The Wi-Fi was strong (94%), but 2 of 8 pings were lost.
 
 ## Tested
 - 151 tests, analyze. Real 1080p video, paused and continued: the picture is byte for byte the same as a normal download, and decodes.
+
+## Later: "do the subtitles really work?"
+- YouTube refused the subtitles of both test videos (429, this internet address); the videos were saved. It worked on 2026-12-30.
+- TED: written subtitles are inside the file and right. That showed another fault: no sound on TED videos. Fixed, with a test.
+- The row now says when a site refused the subtitles, and that History can try again.
+- To check again on another day: YouTube subtitles, written and automatic.

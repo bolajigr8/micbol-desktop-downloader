@@ -6,6 +6,8 @@ import 'dart:convert';
 
 import 'download_choice.dart';
 
+const _soundFiles = {'mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'weba', 'mka', 'wma'};
+
 class FormatInfo {
   const FormatInfo({
     required this.id,
@@ -65,7 +67,8 @@ class FormatInfo {
   final int languagePreference;
   final bool drm;
 
-  bool get hasVideo => vcodec != 'none' && ((height ?? 0) > 0 || vcodec.isNotEmpty);
+  /// A file the site says nothing about counts as a video (TED's ready-made file was once joined as if it were sound).
+  bool get hasVideo => vcodec != 'none' && ((height ?? 0) > 0 || vcodec.isNotEmpty || !_soundFiles.contains(ext));
   bool get hasAudio => acodec != 'none';
   bool get videoOnly => hasVideo && !hasAudio;
   bool get audioOnly => hasAudio && !hasVideo;

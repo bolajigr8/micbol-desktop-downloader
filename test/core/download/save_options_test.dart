@@ -121,6 +121,27 @@ void main() {
     expect(o.map((x) => x.formats), ['hd', 'sd', 'sd', 'sd']);
   });
 
+  test('a file the site says nothing about is never taken for the sound (TED)', () {
+    Map<String, Object?> plain(String id, String protocol, {String ext = 'mp4', String? codec}) => {
+      'format_id': id,
+      'protocol': protocol,
+      'ext': ext,
+      'vcodec': codec,
+      'tbr': 1200,
+    };
+    final ted = info([
+      plain('sound', 'm3u8_native', codec: 'none'),
+      plain('ready', 'https'),
+      video('v360', 640, 360, 'avc1', 20, protocol: 'm3u8_native'),
+    ]);
+    final options = saveOptions(ted, playsEverywhere: false);
+    expect(options.map((o) => o.formats), ['v360+sound', 'sound', 'sound']);
+    expect(options.first.mp4, isTrue);
+    // Only such a file: a video, not only sound.
+    expect(saveOptions(info([plain('ready', 'https')]), playsEverywhere: false).first.label, 'Video');
+    expect(saveOptions(info([plain('song', 'https', ext: 'mp3')]), playsEverywhere: false).first.isAudio, isTrue);
+  });
+
   test('odd ids are never put into the yt-dlp rule', () {
     expect(saveOptions(info([video('a/b[x]', 640, 360, 'avc1', 5)]), playsEverywhere: false).first.formats, isNull);
   });

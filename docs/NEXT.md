@@ -3,7 +3,7 @@
 **Date:** 2026-12-31 · **Stage:** D4 merged; Michael tries 1.0.0 and asked for 3 changes, merged (PR #7). NOT released.
 
 ## Where we stand
-- Installer and portable zip are in `dist/` (made by `tool/build_installer.sh`, not in git). 151 tests pass.
+- Installer and portable zip are in `dist/` (made by `tool/build_installer.sh`, not in git). 152 tests pass.
 - The 3 changes (folder question, room under the button, faster YouTube): `docs/sessions/2026-12-31-folder-speed.md`.
 - What was and was not tried in D4: `docs/sessions/2026-12-30-d4-installer-release.md`.
 
@@ -16,6 +16,7 @@
 - Michael's AI notetaker idea has its own folder, `../micbol-ai-notetaker` (its `CLAUDE.md` has everything). Work on it there.
 
 ## Open questions for Michael
+- YouTube subtitles: refused on this connection on 2026-12-31; do they come on another day or a phone hotspot?
 - Wi-Fi really off for a few minutes during a download (Claude tested only a cut line of 45 s).
 - Can you turn on Windows Sandbox, or is there another PC to test on?
 - Does a Vimeo link work for you on another connection (phone hotspot)?
